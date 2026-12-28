@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <title>画境漫游</title>
+  <defs>
+    <linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="92" y2="94">
+      <stop stop-color="#009AE4"/><stop offset=".5" stop-color="#6C78D2"/><stop offset="1" stop-color="#9F50A3"/>
+    </linearGradient>
+  </defs>
+  <path stroke="url(#ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="8" d="M16 65V19H82V66M15 65Q32 60 40 39L54 58M39 65Q57 58 64 34L82 63M17 65H83a9 9 0 110 18H17a9 9 0 110-18ZM26 32H31"/>
+</svg>

@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#182d28">
+<link rel="icon" type="image/svg+xml" href="./handscroll.svg">
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./paintings.css">
+<link rel="stylesheet" href="../campus-ride/weather.css">
+<link rel="stylesheet" href="./scroll-desk.css">
+<title>画卷之门 · Virworld</title>
+</head>
+<body>
+<main id="viewport" aria-label="三维画卷场景" tabindex="0"></main>
+<div id="unroll" role="status">
+  <img src="./handscroll.svg" width="54" height="54" alt="">
+  <strong>画境漫游</strong>
+  <span>正在展卷</span>
+</div>
+<script>
+{
+  const cover = document.getElementById('unroll')
+  const key = new URLSearchParams(location.search).get('scroll')
+  const titles = new Map([['jiangshan','千里江山图'],['fuchun','富春山居图'],['luoshen','洛神赋图'],['qingming','清明上河图']])
+  const scroll = titles.has(key) ? key : 'jiangshan'
+  cover.querySelector('strong').textContent = titles.get(scroll)
+  cover.style.setProperty('--scene', 'url("./art/views/' + scroll + '.jpg")')
+}
+</script>
+<div id="frame" class="home" inert>
+  <header class="top">
+    <div class="identity">
+      <a class="gallery-root" id="galleryRoot" href="../../web-projects/portal/sights.html" title="返回景点" aria-label="返回景点" data-ico="back"></a>
+      <button id="switchScroll" aria-label="选择画卷" aria-expanded="false">
+        <svg viewBox="0 0 44 44" class="seal" aria-hidden="true"><rect x="1" y="1" width="42" height="42" rx="8"/><path d="M6 29Q13 27 18 15L25 26M18 29Q25 22 29 11Q31 19 38 25M6 34L38 31M7 10H19M13 7V16"/></svg>
+        <span id="brand">画境漫游</span><i data-ico="down"></i>
+      </button>
+    </div>
+    <nav aria-label="画境操作" class="tools">
+      <button id="guide" data-ico="map" title="地标与印记 (F)" aria-label="地标与印记"><span>导览</span></button>
+      <button id="original" data-ico="art" title="逐段查看原卷 (O)" aria-label="对照原卷"><span>原卷</span></button>
+      <button id="weather" title="天气 (Y)" aria-label="天气"></button>
+      <button id="photo" data-ico="photo" title="保存明信片 (P)" aria-label="保存明信片"></button>
+      <button id="sound" data-ico="sound" type="button" aria-pressed="false" aria-label="开启环境声"><span class="audio-icon" hidden></span></button>
+      <button id="help" data-ico="settings" title="设置与操作说明 (?)" aria-label="设置与操作说明"></button>
+    </nav>
+  </header>
+  <section class="place" id="intro">
+    <div class="eyebrow"><i></i><span id="medium"></span></div>
+    <h1 id="scrollTitle"></h1>
+    <p id="scrollText"></p>
+    <div class="start-choices">
+      <button id="startRide" data-ico="rail">乘云轨</button>
+      <button id="start" data-ico="walk">入卷步行</button>
+      <button id="panorama" hidden>纵览全城</button>
+    </div>
+    <div id="routeSpec"></div>
+  </section>
+  <nav id="scrolls" class="scrolls" aria-label="选择画卷"></nav>
+  <aside class="atlas" aria-label="画境地图">
+    <div class="atlas-head"><span id="mapTitle">画境地图</span><button id="mapToggle" aria-expanded="true" aria-controls="mapBody" aria-label="折叠或展开地图">−</button></div>
+    <div id="mapBody">
+      <canvas id="map" width="500" height="320" aria-label="画境地图"></canvas>
+      <div class="map-foot"><span id="district"></span><span id="alt"></span></div>
+      <button id="atlasOpen">查找地标 <kbd>F</kbd></button>
+      <div id="mapScale" hidden></div>
+      <a id="census" hidden target="_blank" rel="noopener noreferrer" title="查看故宫出版社统计口径"></a>
+    </div>
+  </aside>
+  <div id="target" hidden></div>
+  <button id="action" hidden></button>
+  <div id="toast" role="status" hidden></div>
+  <section id="controls" hidden aria-label="云轨驾驶台">
+    <header class="line-status">
+      <b id="stationName"></b><span id="lap"></span><output id="pace"></output>
+    </header>
+    <div class="bar"><input type="range" id="track" aria-label="云轨进度" min="0" max="1000" value="0"><div id="pins"></div></div>
+    <div class="buttons">
+      <button id="go" class="launch" title="开始或暂停 (空格)" aria-label="开始或暂停"></button>
+      <button id="decel" data-ico="minus" title="减速 (−)" aria-label="减速"></button>
+      <button id="rate" title="设置速度" aria-label="速度">1×</button>
+      <button id="accel" data-ico="plus" title="加速 (+)" aria-label="加速"></button>
+      <button id="repeat" data-ico="loop" title="循环或单圈 (N)" aria-label="循环"><span>循环</span></button>
+      <button id="alight" data-ico="walk" title="下一站缓停下车 (G)"><span>下车</span></button>
+      <button id="closeRide" data-ico="stop" title="结束乘坐 (X)" aria-label="结束乘坐"></button>
+    </div>
+    <section id="tuning" hidden>
+      <label>行驶速度 <output id="factor"></output><input type="range" min="25" max="200" step="5" id="speed" value="100"></label>
+      <div><button id="regular">恢复原速</button><button id="showRails" aria-pressed="true">显示轨道</button><button id="immediate" title="就地下车 (Shift + G)">就地下车</button></div>
+    </section>
+  </section>
+  <section id="air" hidden aria-label="无人机云台">
+    <button id="topView" data-ico="downView" title="垂直俯拍 (J)"><span>俯拍</span></button>
+    <button id="orbitAir" data-ico="rotate" title="环绕附近地标 (R)"><span>环绕</span></button>
+    <button id="recall" data-ico="home" title="返回放飞点 (U)"><span>返航</span></button>
+  </section>
+  <button id="viewReset" class="sideview" data-ico="centre" title="视线回正 (L)" aria-label="视线回正"></button>
+  <button id="boatView" hidden class="sideview" data-ico="eye" title="从船尾跟随 (C)" aria-pressed="false"><span>跟船</span></button>
+  <button id="flyRail" class="sideview" data-ico="fly" title="放飞无人机 (U)" aria-label="放飞无人机"></button>
+  <button id="door" hidden data-ico="door" title="进出建筑 (I)"><span>入内</span></button>
+  <footer class="bottom scroll-bottom">
+    <div class="modes" aria-label="漫游模式">
+      <button data-mode="ride" data-ico="rail" aria-pressed="false">云轨</button>
+      <button data-mode="walk" data-ico="walk" aria-pressed="false">步行</button>
+      <button data-mode="fly" data-ico="fly" aria-pressed="false">无人机</button>
+      <button data-mode="boat" data-ico="boat" aria-pressed="false">泛舟</button>
+      <button data-mode="orbit" data-ico="eye" aria-pressed="true">俯瞰</button>
+    </div>
+    <div id="hint">拖动旋转 · 滚轮缩放</div>
+  </footer>
+  <div class="touch" id="touch" hidden>
+    <div class="dpad"><button data-key="KeyW" data-ico="up" aria-label="前进"></button><button data-key="KeyA" data-ico="back" aria-label="左移"></button><button data-key="KeyS" data-ico="down" aria-label="后退"></button><button data-key="KeyD" data-ico="next" aria-label="右移"></button></div>
+    <div class="elevation"><button data-key="Space" data-ico="plus" aria-label="上升"></button><button data-key="KeyQ" data-ico="minus" aria-label="下降"></button></div>
+    <button class="run" data-key="ShiftLeft" aria-label="加速">快</button>
+  </div>
+</div>
+<dialog id="landmarkDialog" aria-label="导览与旅簿">
+  <div class="dialog-head"><h2>导览与旅簿</h2><button data-close aria-label="关闭">×</button></div>
+  <section class="journey" aria-label="画卷旅簿">
+    <div class="journey-label"><span>画卷旅簿</span><span id="stamps"></span></div>
+    <strong id="journalTitle"></strong>
+    <p id="journalText"></p>
+    <button class="quiet" id="nextSpot">标记下一处</button>
+  </section>
+  <details class="line-nav">
+    <summary id="lineSummary">云轨全线</summary>
+    <div id="lineLinks" aria-label="直接从指定车站登车"></div>
+  </details>
+  <section id="densityPanel" hidden>
+    <div><strong id="population"></strong><div id="districtHelp"></div></div>
+    <button id="densityToggle"></button>
+  </section>
+  <input id="search" type="search" placeholder="搜索站点、建筑、题跋或作者" aria-label="搜索站点、建筑、题跋或作者">
+  <div id="landmarkList"></div>
+</dialog>
+<dialog id="helpDialog" aria-labelledby="settingsTitle">
+  <div class="dialog-head"><h2 id="settingsTitle">画境设置</h2><button data-close aria-label="关闭">×</button></div>
+  <div class="pref-grid">
+    <label>画面精度<select id="definition"><option value="0">流畅</option><option value="1">均衡</option><option value="2">精细</option></select></label>
+    <label>界面主题<select id="theme"><option value="dark">夜间</option><option value="light">日间</option><option value="auto">跟随系统</option></select></label>
+    <label>字体大小<select id="font"><option value="14">紧凑</option><option value="16">标准</option><option value="18">大字</option><option value="20">特大</option></select></label>
+    <label>默认窗口大小<select id="windowSize"><option value="0">自适应</option><option value="1280">1280 × 800</option><option value="1440">1440 × 900</option><option value="1920">1920 × 1080</option></select></label>
+    <label>滑动视角<select id="swipe"><option value="1">向右看右侧</option><option value="-1">向右拖画面</option></select></label>
+    <label>日夜时段<button id="time" title="切换光照 (T)" data-ico="time"><span>日光</span></button></label>
+  </div>
+  <div class="prefs">
+    <button id="openWindow" data-ico="window">新窗口打开</button>
+    <button id="fullscreen" data-ico="expand">全屏</button>
+    <button id="savePhoto" data-ico="photo">明信片</button>
+    <button id="soundSmall" data-ico="sound">环境声</button>
+    <button id="returnTitle" data-ico="home">回到卷首</button>
+    <a href="./index.html">澜港</a>
+  </div>
+  <details class="instructions">
+    <summary>操作与快捷键</summary>
+    <dl>
+      <dt>云轨</dt><dd>空格启动和暂停，＋ / − 调速，N 切换循环或单圈。G 预约下一站缓停，再按一次取消。Shift + G 就地下车。X 结束乘坐。</dd>
+      <dt>步行</dt><dd>WASD 或方向键移动，拖动转向，Shift 加速。I 进入最近的建筑或离开。E 收录印记、拾取题跋或登船。G 回到云轨。</dd>
+      <dt>无人机</dt><dd>U 起飞或返航，E / Q 升降，J 俯拍，R 环绕地标，L 回正，G 降落。V 可直接起降。</dd>
+      <dt>泛舟</dt><dd>点击泛舟前往渡口，按 E 登船。W / S 前进倒退，A / D 控制船头，拖动环顾，L 回正。C 在船上和跟船视角之间切换。过桥前镜头自动拉近。靠近任意渡口按 E 上岸。</dd>
+      <dt>画卷</dt><dd>F 打开地标和旅簿，O 对照原卷，在“同屏对照”中点“我的视角”保留当前取景，P 保存明信片，Y 天气，T 光照，M 环境声，H 隐藏或恢复界面。双击场景也能恢复界面。</dd>
+    </dl>
+  </details>
+  <div class="version-row">
+    <div>版本号 <b id="version"></b>　更新日期 <b id="releaseDate"></b></div>
+    <button id="check">检查更新</button>
+  </div>
+  <div id="updateStatus" role="status"></div>
+  <a id="download" target="_blank" rel="noopener noreferrer" hidden>前往更新</a>
+  <a id="author" target="_blank" rel="noopener noreferrer" href="https://etherealnymph.github.io/web-projects/index.html">作者 Etherealnymph</a>
+</dialog>
+<dialog id="noteDialog" class="note-dialog" aria-labelledby="noteTitle">
+  <div class="dialog-head"><h2 id="noteTitle"></h2><button data-close aria-label="关闭题跋">×</button></div>
+  <div id="noteAuthor"></div>
+  <figure id="noteArt" hidden><img id="noteImage" alt=""><figcaption><a id="noteImageSource" target="_blank" rel="noopener noreferrer">手书图版来源</a></figcaption></figure>
+  <blockquote id="noteQuote"></blockquote>
+  <p id="noteContext"></p>
+  <footer><a id="noteSource" target="_blank" rel="noopener noreferrer">文献出处</a><button id="noteOriginal" hidden>查看题跋原迹</button></footer>
+</dialog>
+<dialog id="originalDialog" class="original-dialog" aria-labelledby="originalTitle">
+  <header class="original-header">
+    <div><div id="originalCredit"></div><h2 id="originalTitle"></h2></div>
+    <div class="original-tools">
+      <button id="artCompare" aria-pressed="false">同屏对照</button>
+      <button id="artWhole" title="浏览完整画卷">全卷</button><button id="artFit" title="适合窗口高度">适合高度</button>
+      <button id="artMinus" aria-label="缩小">−</button><button id="artPlus" aria-label="放大">＋</button>
+      <button id="artClose" aria-label="关闭原卷">×</button>
+    </div>
+  </header>
+  <section class="art-pair">
+  <figure id="study" hidden>
+    <button id="studyView" data-ico="eye" type="button" aria-pressed="false" aria-label="用我的视角对照"><span>我的视角</span></button>
+    <img id="studyPhoto" alt="对应站点的三维游览画面">
+    <figcaption><span id="studyText"></span><button id="studyVisit" hidden>到此漫游</button></figcaption>
+  </figure>
+  <div id="artViewport" tabindex="0" aria-label="手卷，左右键平移，加减键缩放">
+    <div id="artStage"><div id="artSheet"></div></div>
+    <p id="artError" role="alert" hidden>图像未能载入，请确认项目的 art 目录完整。</p>
+  </div>
+  </section>
+  <footer class="original-footer">
+    <div id="artEditions" aria-label="选择卷段"></div>
+    <nav id="artSections" aria-label="跳转画面细节"></nav>
+    <label class="art-position">卷轴位置 <input id="artPosition" type="range" min="0" max="1000" value="0"></label>
+    <a id="artSource" target="_blank" rel="noopener noreferrer">图像来源</a>
+  </footer>
+</dialog>
+<div id="fatal" role="alert" hidden>画境无法启动。请使用支持 WebGL 2 的浏览器，保留 virworld 和 campus-ride 两个目录。</div>
+<script src="../campus-ride/weather.js"></script>
+<script src="../campus-ride/service.js"></script>
+<script src="./boot.js" data-page="paintings"></script>
+</body>
+</html>
