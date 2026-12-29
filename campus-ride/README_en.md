@@ -1,7 +1,7 @@
 <a name="top"></a>
 
 <p align="center">
-  <a href="https://etherealnymph.github.io/web-projects/portal/sights.html"><img src="mark.svg" alt="Campus Field Guide" width="106"></a>
+  <a href="https://etherealnymph.github.io/web-assets/campus-ride/visits.html"><img src="mark.svg" alt="Campus Field Guide" width="106"></a>
 </p>
 
 <h1 align="center">Campus Field Guide</h1>
@@ -15,12 +15,12 @@
 </p>
 
 <p align="center">
-  <a href="https://etherealnymph.github.io/web-projects/portal/sights.html"><img src="../.github/readme/pending-en.svg" alt="Tour index"></a>
+  <a href="https://etherealnymph.github.io/web-assets/campus-ride/visits.html"><img src="../.github/readme/open-en.svg" alt="Tour index"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/Etherealnymph/web-assets"><img src="https://img.shields.io/github/stars/Etherealnymph/web-assets?style=flat" alt="GitHub Stars"></a>
-  <a href="https://etherealnymph.github.io/web-projects/portal/sights.html"><img src="https://img.shields.io/badge/Platform-WebGL-067998" alt="WebGL"></a>
+  <a href="https://etherealnymph.github.io/web-assets/campus-ride/visits.html"><img src="https://img.shields.io/badge/Platform-WebGL-067998" alt="WebGL"></a>
   <a href="#license"><img src="https://img.shields.io/badge/License-See%20notes-8653a4" alt="See notes"></a>
 </p>
 
@@ -30,7 +30,7 @@
 
 </div>
 
-> Pending publication. In a local checkout, open [visits.html](visits.html). Planned URL `https://etherealnymph.github.io/web-assets/campus-ride/visits.html`
+[Visit online](https://etherealnymph.github.io/web-assets/campus-ride/visits.html)
 
 <p align="center">
   <a href="visits.webp"><img src="visits.webp" alt="Browsing locations by campus and scene" width="860"></a><br>
@@ -47,7 +47,7 @@ Choose one of 60 starting points on the [three drone routes](visits.html#flights
 
 Walk from the study area to the garden at [Shahe](../uestc-shahe/index.html?mode=inside&room=沙河图书馆), climb the stone stairs at [Zijingang](../zju-zijingang/index.html?mode=inside&room=主图书馆) or choose a desk among the two levels of stacks at [Yuquan](../zju-yuquan/index.html?mode=inside&room=玉泉图书馆). Press E to sit and tap the open book to turn its pages.
 
-[Project notes](README.md)
+[Project notes](README_cn.md#reference)
 
 [Guanlan homepage](https://etherealnymph.github.io/web-projects/)
 

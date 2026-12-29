@@ -39,7 +39,7 @@
 
 Follow the 14-stop line, walk from the entrance and orbit Gezhi Hall with the drone. A lap takes about 2 minutes 33 seconds at normal speed.
 
-[Walk](https://etherealnymph.github.io/web-assets/zhuhai-no1/index.html?mode=walk) · [Drone](https://etherealnymph.github.io/web-assets/zhuhai-no1/index.html?mode=air) · [Project notes](README.md)
+[Walk](https://etherealnymph.github.io/web-assets/zhuhai-no1/index.html?mode=walk) · [Drone](https://etherealnymph.github.io/web-assets/zhuhai-no1/index.html?mode=air) · [Project notes](README_cn.md#reference)
 
 <a name="children"></a>
 

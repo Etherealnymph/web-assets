@@ -1,6 +1,6 @@
 # 画境漫游
 
-[进入画境](paintings.html) · [七处景点](https://etherealnymph.github.io/web-projects/portal/sights.html) · [返回澜港](index.html) · [扫描图、音效与署名](README.md#源码与署名)
+[进入画境](paintings.html) · [七处景点](https://etherealnymph.github.io/web-projects/portal/sights.html) · [返回澜港](index.html) · [扫描图、音效与署名](README_cn.md#源码与署名)
 
 四幅手卷各有一条可以反复乘坐的云轨。沿线共有 **33 站、10 处可进建筑、8 个渡口、7 处题跋、12 枚地标印记**。直接用新版浏览器打开 [paintings.html](paintings.html) 即可。请将 `virworld` 和 `campus-ride` 放在同一父目录下，保留原有子目录。
 

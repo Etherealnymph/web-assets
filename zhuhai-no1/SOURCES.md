@@ -1,6 +1,6 @@
 # 凤凰山下 · 实景依据
 
-[进入校园](index.html) · [线路与操作](README.md)
+[进入校园](index.html) · [线路与操作](README_cn.md)
 
 场景选取珠海市第一中学香洲区梅华西路 2180 号校本部，校区信息参见[珠海市政府学校介绍](https://www.zhuhai.gov.cn/zw/ggqsydw/jy/content/post_3444000.html)。以[学校发布的平面图](https://zhdyzx.cn/?q=node%2F17995)核对楼名和庭院关系，地图截取范围还包括校外街区。下表左侧是虚拟轨道的原速进度。
 

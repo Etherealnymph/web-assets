@@ -1,7 +1,7 @@
 <a name="top"></a>
 
 <p align="center">
-  <a href="https://etherealnymph.github.io/web-projects/portal/sights.html"><img src="../campus-ride/mark.svg" alt="Zhejiang University · Zijingang" width="106"></a>
+  <a href="https://etherealnymph.github.io/web-assets/zju-zijingang/index.html"><img src="../campus-ride/mark.svg" alt="Zhejiang University · Zijingang" width="106"></a>
 </p>
 
 <h1 align="center">Zhejiang University · Zijingang</h1>
@@ -15,12 +15,12 @@
 </p>
 
 <p align="center">
-  <a href="https://etherealnymph.github.io/web-projects/portal/sights.html"><img src="../.github/readme/pending-en.svg" alt="Tour index"></a>
+  <a href="https://etherealnymph.github.io/web-assets/zju-zijingang/index.html"><img src="../.github/readme/open-en.svg" alt="Tour index"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/Etherealnymph/web-assets"><img src="https://img.shields.io/github/stars/Etherealnymph/web-assets?style=flat" alt="GitHub Stars"></a>
-  <a href="https://etherealnymph.github.io/web-projects/portal/sights.html"><img src="https://img.shields.io/badge/Platform-WebGL-067998" alt="WebGL"></a>
+  <a href="https://etherealnymph.github.io/web-assets/zju-zijingang/index.html"><img src="https://img.shields.io/badge/Platform-WebGL-067998" alt="WebGL"></a>
   <a href="#license"><img src="https://img.shields.io/badge/License-See%20notes-8653a4" alt="See notes"></a>
 </p>
 
@@ -30,7 +30,7 @@
 
 </div>
 
-> Pending publication. In a local checkout, open [index.html](index.html). Planned URL `https://etherealnymph.github.io/web-assets/zju-zijingang/`
+[Visit online](https://etherealnymph.github.io/web-assets/zju-zijingang/index.html)
 
 <p align="center">
   <a href="assets/cover.jpg"><img src="assets/cover.jpg" alt="Zhejiang University · Zijingang · Preview" width="860"></a><br>
@@ -57,7 +57,7 @@ Walk through the moon gate in the [south garden](index.html?mode=walk&stop=117) 
 
 [Main Library](index.html?mode=inside&room=主图书馆) · Follow the inlaid stone path from the east door to the west door. Take the broad stairs on the right to the second-floor book display, then turn left for the stairs to the third-floor stacks. Tap an illustrated cover to read a campus guide. Use M to locate the landmark, V to visit Guantong Hall and I to return to the entrance you used.
 
-[Project notes](README.md)
+[Project notes](README_cn.md#reference)
 
 <a name="children"></a>
 

@@ -1,10 +1,10 @@
 # 华中科技大学 · 主校区实景对照
 
-[返回游览](index.html) · [项目说明](README.md)
+[返回游览](index.html) · [项目说明](README_cn.md)
 
 ## 范围和底图
 
-[WangXizhe-dev 的环华科过山车](https://github.com/WangXizhe-dev/HUST-Campus-Coaster) 提供原始校园模型、地面、道路和乘车段。网页修改记录和许可见 [README](README.md#原作与改动) 与 [NOTICE](NOTICE.md)。
+[WangXizhe-dev 的环华科过山车](https://github.com/WangXizhe-dev/HUST-Campus-Coaster) 提供原始校园模型、地面、道路和乘车段。网页修改记录和许可见 [README](README_cn.md#原作与改动) 与 [NOTICE](NOTICE.md)。
 
 - 取 [OSM 主校区关系 10717498](https://www.openstreetmap.org/relation/10717498) 的主区域，利用原作球场、楼角和轮廓在本地 X/Z 系中校正旋转与比例。使用 [OSM XML 范围](https://api.openstreetmap.org/api/0.6/map?bbox=114.392,30.502,114.445,30.536)。[grounds.py](tools/grounds.py) 和 [walking.cjs](tools/walking.cjs) 生成 [地物](assets/hust-grounds.js) 及 [地面高度与通行栅格](assets/paths.js)。
 - 地面游览扩展到主校区的可行走陆地。围墙沿边界拟合，遇水面、桥、车行路口、门区等留出开口。原作的南侧围栏单独保留。模型包含 66 段新增围护，中心线合计约 11.28 公里。这个数字不能用作现实校墙长度。

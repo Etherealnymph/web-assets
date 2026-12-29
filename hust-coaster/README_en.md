@@ -46,7 +46,7 @@
 
 Step off the 17-stop loop for a walk near Yujia Hill. Change the season and revisit the pavilion from the same angle. A lap takes about 3 minutes 55 seconds.
 
-[Walk](https://etherealnymph.github.io/web-assets/hust-coaster/index.html?mode=walk) · [Drone](https://etherealnymph.github.io/web-assets/hust-coaster/index.html?mode=air) · [Project notes](README.md)
+[Walk](https://etherealnymph.github.io/web-assets/hust-coaster/index.html?mode=walk) · [Drone](https://etherealnymph.github.io/web-assets/hust-coaster/index.html?mode=air) · [Project notes](README_cn.md#reference)
 
 <a name="children"></a>
 

@@ -1,7 +1,7 @@
 <a name="top"></a>
 
 <p align="center">
-  <a href="https://etherealnymph.github.io/web-projects/portal/sights.html"><img src="../campus-ride/mark.svg" alt="UESTC · Shahe" width="106"></a>
+  <a href="https://etherealnymph.github.io/web-assets/uestc-shahe/index.html"><img src="../campus-ride/mark.svg" alt="UESTC · Shahe" width="106"></a>
 </p>
 
 <h1 align="center">UESTC · Shahe</h1>
@@ -15,12 +15,12 @@
 </p>
 
 <p align="center">
-  <a href="https://etherealnymph.github.io/web-projects/portal/sights.html"><img src="../.github/readme/pending-en.svg" alt="Tour index"></a>
+  <a href="https://etherealnymph.github.io/web-assets/uestc-shahe/index.html"><img src="../.github/readme/open-en.svg" alt="Tour index"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/Etherealnymph/web-assets"><img src="https://img.shields.io/github/stars/Etherealnymph/web-assets?style=flat" alt="GitHub Stars"></a>
-  <a href="https://etherealnymph.github.io/web-projects/portal/sights.html"><img src="https://img.shields.io/badge/Platform-WebGL-067998" alt="WebGL"></a>
+  <a href="https://etherealnymph.github.io/web-assets/uestc-shahe/index.html"><img src="https://img.shields.io/badge/Platform-WebGL-067998" alt="WebGL"></a>
   <a href="#license"><img src="https://img.shields.io/badge/License-See%20notes-8653a4" alt="See notes"></a>
 </p>
 
@@ -30,7 +30,7 @@
 
 </div>
 
-> Pending publication. In a local checkout, open [index.html](index.html). Planned URL `https://etherealnymph.github.io/web-assets/uestc-shahe/`
+[Visit online](https://etherealnymph.github.io/web-assets/uestc-shahe/index.html)
 
 <p align="center">
   <a href="assets/cover.jpg"><img src="assets/cover.jpg" alt="UESTC · Shahe · Preview" width="860"></a><br>
@@ -51,7 +51,7 @@ Start at the [tennis sideline](index.html?mode=walk&stop=48), walk around the ne
 
 [From the tennis courts](index.html?mode=walk&stop=48&trail=grounds). Visit the outdoor tables and basketball courts, read under the timber arcade, and step inside a sample dorm in Building 12. The loop measures about 471 m on the in-game odometer. Press M and choose 游览路线 to select a different starting point or switch to the drone route.
 
-[Project notes](README.md)
+[Project notes](README_cn.md#reference)
 
 <a name="children"></a>
 

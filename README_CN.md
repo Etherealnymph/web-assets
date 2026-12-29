@@ -54,17 +54,16 @@
 
 ### 校园与画卷 · 9
 
-沙河、紫金港、玉泉和校园取景页尚待发布，本站目录中的说明附有本地入口。
 
 | 工程 | 可以做什么 | README | 网站与下载 |
 | --- | --- | --- | --- |
-| **校园取景与步行导览** | 从一张实机图选地点，穿过六座校园里的教学楼、图书馆和宿舍。 | [中文](campus-ride/README_cn.md) · [EN](campus-ride/README_en.md) | 待发布 |
+| **校园取景与步行导览** | 从一张实机图选地点，穿过六座校园里的教学楼、图书馆和宿舍。 | [中文](campus-ride/README_cn.md) · [EN](campus-ride/README_en.md) | [漫游](https://etherealnymph.github.io/web-assets/campus-ride/visits.html) |
 | **清水河上空 · 电子科技大学** | 从校门到图书馆，乘车看清水河校区的 26 个站点。 | [中文](uestc-campus/README_cn.md) · [EN](uestc-campus/README_en.md) | [打开](https://etherealnymph.github.io/web-assets/uestc-campus/) |
 | **环华科过山车 · 华中科技大学** | 穿过喻家山脚的绿荫，从空中俯瞰醉晚亭。 | [中文](hust-coaster/README_cn.md) · [EN](hust-coaster/README_en.md) | [打开](https://etherealnymph.github.io/web-assets/hust-coaster/)<br>[源码 ZIP](https://etherealnymph.github.io/web-assets/hust-coaster/HUST-source.zip) |
 | **凤凰山下 · 珠海一中** | 绕梅华西路校本部一圈，去格致楼和立德楼看看。 | [中文](zhuhai-no1/README_cn.md) · [EN](zhuhai-no1/README_en.md) | [打开](https://etherealnymph.github.io/web-assets/zhuhai-no1/) |
-| **沙河银杏 · 电子科技大学** | 走进银杏树下的老校区，再去馆后花园坐一会儿。 | [中文](uestc-shahe/README_cn.md) · [EN](uestc-shahe/README_en.md) | 待发布 |
-| **湖上紫金港 · 浙江大学** | 沿湖看 28 个站点，走进观通堂和临水报告厅。 | [中文](zju-zijingang/README_cn.md) · [EN](zju-zijingang/README_en.md) | 待发布 |
-| **玉泉山径 · 浙江大学** | 沿山径走进第一教学大楼，在展廊里调信号、看齿轮。 | [中文](zju-yuquan/README_cn.md) · [EN](zju-yuquan/README_en.md) | 待发布 |
+| **沙河银杏 · 电子科技大学** | 走进银杏树下的老校区，再去馆后花园坐一会儿。 | [中文](uestc-shahe/README_cn.md) · [EN](uestc-shahe/README_en.md) | [漫游](https://etherealnymph.github.io/web-assets/uestc-shahe/index.html) |
+| **湖上紫金港 · 浙江大学** | 沿湖看 28 个站点，走进观通堂和临水报告厅。 | [中文](zju-zijingang/README_cn.md) · [EN](zju-zijingang/README_en.md) | [漫游](https://etherealnymph.github.io/web-assets/zju-zijingang/index.html) |
+| **玉泉山径 · 浙江大学** | 沿山径走进第一教学大楼，在展廊里调信号、看齿轮。 | [中文](zju-yuquan/README_cn.md) · [EN](zju-yuquan/README_en.md) | [漫游](https://etherealnymph.github.io/web-assets/zju-yuquan/index.html) |
 | **澜港与画卷之门** | 先走过澜港的跨海桥，再沿《清明上河图》里的虹桥漫步。 | [中文](virworld/README_cn.md) · [EN](virworld/README_en.md) | [打开](https://etherealnymph.github.io/web-assets/virworld/) · [画卷](https://etherealnymph.github.io/web-assets/virworld/paintings.html) |
 | **共享渲染资源** | 为跨站三维页面提供本地 Three.js 运行库。 | [中文](vendor/README_cn.md) · [EN](vendor/README_en.md) | [查阅资料](https://github.com/Etherealnymph/web-assets/tree/main/vendor) |
 
@@ -166,16 +165,16 @@ python serve.py --open
 <details>
 <summary>校园游览与室内操作说明</summary>
 
-从[景点页](https://etherealnymph.github.io/web-projects/portal/sights.html)选择校园。本地可打开 `../web-projects/portal/sights.html`，也可以双击各校区的 `index.html`。保留 [campus-ride](campus-ride/README.md) 和准备联游的校区文件夹。C 选线路，空格启停，G 预约下车，M 指路，U 放飞无人机，J 切换时段，H 换季，Y 换天气。
+从[景点页](https://etherealnymph.github.io/web-projects/portal/sights.html)选择校园。本地可打开 `../web-projects/portal/sights.html`，也可以双击各校区的 `index.html`。保留 [campus-ride](campus-ride/README_cn.md) 和准备联游的校区文件夹。C 选线路，空格启停，G 预约下车，M 指路，U 放飞无人机，J 切换时段，H 换季，Y 换天气。
 
 | 校园 | 车站 | 一倍速每圈 | 游览说明 |
 | --- | ---: | ---: | --- |
-| [电子科技大学 · 清水河校区](uestc-campus/index.html) | 26 | 05:13 | [站点与取景](uestc-campus/README.md) |
-| [珠海市第一中学 · 梅华西路校本部](zhuhai-no1/index.html) | 14 | 02:33 | [站点与取景](zhuhai-no1/README.md) |
-| [华中科技大学 · 主校区](hust-coaster/index.html) | 17 | 03:55 | [站点与取景](hust-coaster/README.md) |
-| [电子科技大学 · 沙河校区](uestc-shahe/index.html) | 20 | 03:18 | [站点与取景](uestc-shahe/README.md) |
-| [浙江大学 · 紫金港校区](zju-zijingang/index.html) | 28 | 07:46 | [站点与取景](zju-zijingang/README.md) |
-| [浙江大学 · 玉泉校区](zju-yuquan/index.html) | 25 | 04:21 | [站点与取景](zju-yuquan/README.md) |
+| [电子科技大学 · 清水河校区](uestc-campus/index.html) | 26 | 05:13 | [站点与取景](uestc-campus/README_cn.md) |
+| [珠海市第一中学 · 梅华西路校本部](zhuhai-no1/index.html) | 14 | 02:33 | [站点与取景](zhuhai-no1/README_cn.md) |
+| [华中科技大学 · 主校区](hust-coaster/index.html) | 17 | 03:55 | [站点与取景](hust-coaster/README_cn.md) |
+| [电子科技大学 · 沙河校区](uestc-shahe/index.html) | 20 | 03:18 | [站点与取景](uestc-shahe/README_cn.md) |
+| [浙江大学 · 紫金港校区](zju-zijingang/index.html) | 28 | 07:46 | [站点与取景](zju-zijingang/README_cn.md) |
+| [浙江大学 · 玉泉校区](zju-yuquan/index.html) | 25 | 04:21 | [站点与取景](zju-yuquan/README_cn.md) |
 
 [54 幅实机图](campus-ride/visits.html)可直接进入取景地点。在[楼栋目录](campus-ride/visits.html#buildings)搜索楼名、阅览室，或按人数和设施筛选[宿舍样板间](campus-ride/visits.html#buildings?kind=dorm)。[楼内参观](campus-ride/visits.html#walks)、[沿途风景](campus-ride/visits.html#walks?trail=grounds)、[庭院漫步](campus-ride/visits.html#walks?trail=courts)和[校园生活](campus-ride/visits.html#walks?trail=life)共 12 条环线。食堂可直接走进，宿舍按 I 进出，点床梯或按 X 看上铺。出楼后按 V 去下一站。
 

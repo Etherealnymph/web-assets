@@ -1,6 +1,6 @@
 # 清水河上空 · 实景依据
 
-[进入校园](index.html) · [线路与操作](README.md)
+[进入校园](index.html) · [线路与操作](README_cn.md)
 
 选取成都的电子科技大学清水河校区。学校[导览材料第 5 页](https://www.gla.uestc.edu.cn/__local/7/E7/39/B87356E6A6DDBB229F9151A964F_3CF4AC39_B4C02.pdf?e=.pdf#page=5)与校园轮廓用于区分校区、核对建筑名称及方位。下文第一列的时间是虚拟轨道的原速进度，右侧时间是参考视频中的片段。
 

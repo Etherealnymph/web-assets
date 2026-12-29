@@ -54,17 +54,16 @@ Walk through a campus gate, ride the loop or launch a drone for a higher view. I
 
 ### Campuses & scrolls · 9
 
-Shahe, Zijingang, Yuquan and the campus gallery are pending publication. Their guides include local entry points.
 
 | Project | What you can do | README | Visit & download |
 | --- | --- | --- | --- |
-| **Campus Field Guide** | Pick a viewpoint from a screenshot and explore six campuses on foot. | [中文](campus-ride/README_cn.md) · [EN](campus-ride/README_en.md) | Pending |
+| **Campus Field Guide** | Pick a viewpoint from a screenshot and explore six campuses on foot. | [中文](campus-ride/README_cn.md) · [EN](campus-ride/README_en.md) | [Visit](https://etherealnymph.github.io/web-assets/campus-ride/visits.html) |
 | **UESTC · Qingshuihe** | Ride a 26-stop circuit from the gate to the library at Qingshuihe. | [中文](uestc-campus/README_cn.md) · [EN](uestc-campus/README_en.md) | [Open](https://etherealnymph.github.io/web-assets/uestc-campus/) |
 | **HUST · Main Campus** | Follow the wooded slopes of Yujia Hill and see Zuiwan Pavilion from above. | [中文](hust-coaster/README_cn.md) · [EN](hust-coaster/README_en.md) | [Open](https://etherealnymph.github.io/web-assets/hust-coaster/)<br>[Source ZIP](https://etherealnymph.github.io/web-assets/hust-coaster/HUST-source.zip) |
 | **Zhuhai No. 1 High School** | Circle the Meihua West Road campus and visit Gezhi and Lide halls. | [中文](zhuhai-no1/README_cn.md) · [EN](zhuhai-no1/README_en.md) | [Open](https://etherealnymph.github.io/web-assets/zhuhai-no1/) |
-| **UESTC · Shahe** | Walk beneath the ginkgo trees and stop in the garden behind the library. | [中文](uestc-shahe/README_cn.md) · [EN](uestc-shahe/README_en.md) | Pending |
-| **Zhejiang University · Zijingang** | Follow 28 lakeside stops and step inside Guantong Hall and the waterside auditorium. | [中文](zju-zijingang/README_cn.md) · [EN](zju-zijingang/README_en.md) | Pending |
-| **Zhejiang University · Yuquan** | Take a hillside walk to Teaching Building No. 1 and explore its engineering displays. | [中文](zju-yuquan/README_cn.md) · [EN](zju-yuquan/README_en.md) | Pending |
+| **UESTC · Shahe** | Walk beneath the ginkgo trees and stop in the garden behind the library. | [中文](uestc-shahe/README_cn.md) · [EN](uestc-shahe/README_en.md) | [Visit](https://etherealnymph.github.io/web-assets/uestc-shahe/index.html) |
+| **Zhejiang University · Zijingang** | Follow 28 lakeside stops and step inside Guantong Hall and the waterside auditorium. | [中文](zju-zijingang/README_cn.md) · [EN](zju-zijingang/README_en.md) | [Visit](https://etherealnymph.github.io/web-assets/zju-zijingang/index.html) |
+| **Zhejiang University · Yuquan** | Take a hillside walk to Teaching Building No. 1 and explore its engineering displays. | [中文](zju-yuquan/README_cn.md) · [EN](zju-yuquan/README_en.md) | [Visit](https://etherealnymph.github.io/web-assets/zju-yuquan/index.html) |
 | **Virworld · Harbor & Scrolls** | Cross a modern harbor bridge, then walk the Rainbow Bridge in a painted scroll. | [中文](virworld/README_cn.md) · [EN](virworld/README_en.md) | [Open](https://etherealnymph.github.io/web-assets/virworld/) · [Scrolls](https://etherealnymph.github.io/web-assets/virworld/paintings.html) |
 | **Shared Rendering Library** | Supply a local Three.js runtime to 3D scenes across the sites. | [中文](vendor/README_cn.md) · [EN](vendor/README_en.md) | [View files](https://github.com/Etherealnymph/web-assets/tree/main/vendor) |
 

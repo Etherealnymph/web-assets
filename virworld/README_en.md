@@ -39,7 +39,7 @@
 
 Walk or drive from the west bank to the observation deck. In the scroll viewer, choose a painting, travel by boat and compare the scene with the original artwork.
 
-[Scroll viewer](https://etherealnymph.github.io/web-assets/virworld/paintings.html) · [Walk the bridge](https://etherealnymph.github.io/web-assets/virworld/paintings.html?scroll=qingming&mode=walk&stop=3) · [Scroll notes](SCROLLS.md) · [Project notes](README.md)
+[Scroll viewer](https://etherealnymph.github.io/web-assets/virworld/paintings.html) · [Walk the bridge](https://etherealnymph.github.io/web-assets/virworld/paintings.html?scroll=qingming&mode=walk&stop=3) · [Scroll notes](SCROLLS.md) · [Project notes](README_cn.md#reference)
 
 [A Thousand Li](https://etherealnymph.github.io/web-assets/virworld/paintings.html?scroll=jiangshan) · [Fuchun Mountains](https://etherealnymph.github.io/web-assets/virworld/paintings.html?scroll=fuchun) · [Goddess of the Luo](https://etherealnymph.github.io/web-assets/virworld/paintings.html?scroll=luoshen) · [Qingming Festival](https://etherealnymph.github.io/web-assets/virworld/paintings.html?scroll=qingming)
 

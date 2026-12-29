@@ -39,7 +39,7 @@
 
 Ride a full loop, then orbit the library. Use M for directions and U for the drone. A normal-speed lap takes about 5 minutes 13 seconds.
 
-[Walk](https://etherealnymph.github.io/web-assets/uestc-campus/index.html?mode=walk) · [Drone](https://etherealnymph.github.io/web-assets/uestc-campus/index.html?mode=air) · [Project notes](README.md)
+[Walk](https://etherealnymph.github.io/web-assets/uestc-campus/index.html?mode=walk) · [Drone](https://etherealnymph.github.io/web-assets/uestc-campus/index.html?mode=air) · [Project notes](README_cn.md#reference)
 
 <a name="children"></a>
 

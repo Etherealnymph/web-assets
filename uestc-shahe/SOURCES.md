@@ -1,6 +1,6 @@
 # 电子科技大学 · 沙河校区实景对照
 
-[返回游览](index.html) · [项目说明](README.md)
+[返回游览](index.html) · [项目说明](README_cn.md)
 
 ## 地标取景
 
