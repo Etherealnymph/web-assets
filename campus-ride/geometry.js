@@ -206,10 +206,10 @@ window.Campus = (() => {
       this.group = group
       return this
     }
-    tile(x, z) {
+    tile(x, z, kind = this.kind) {
       const size = this.range <= 350 ? 78 : 142,
         k =
-          this.kind +
+          kind +
           ':' +
           this.range +
           ':' +
@@ -220,7 +220,7 @@ window.Campus = (() => {
           Math.floor(z / size)
       let b = this.parts.get(k)
       if (!b) {
-        b = { v: [], a: [], uv: [], ix: [], kind: this.kind, range: this.range, group: this.group }
+        b = { v: [], a: [], uv: [], ix: [], kind, range: this.range, group: this.group }
         this.parts.set(k, b)
       }
       return b
@@ -232,7 +232,8 @@ window.Campus = (() => {
     }
     // Corners proceed around the perimeter. Both windings are supported.
     quad(a, b, c, d, col, id = 0, u = 1, v = 1) {
-      const m = this.tile(a[0], a[2]),
+      const net = id === 116 && this.kind === 'solid' && this.view.mat?.net
+      const m = this.tile(a[0], a[2], net ? 'net' : this.kind),
         n = m.v.length / 3
       this.pt(m, ...a, col, id, 0, 0)
       this.pt(m, ...b, col, id, u, 0)
@@ -373,75 +374,84 @@ window.Campus = (() => {
       this.signs.push({ text, x, y, z, w, h, angle, color, bg, face })
     }
     stamp() {
-      // A single atlas keeps labels sharp at walking height without one draw per sign.
-      const arr = this.signs,
-        atlas = canvas(2048, 2048),
-        ctx = atlas.getContext('2d')
-      let m = null
-      for (let i = 0; i < arr.length; i++) {
-        const s = arr[i],
-          idx = i % 128,
-          col = idx % 4,
-          row = idx >> 2
-        if (!idx) {
-          ctx.clearRect(0, 0, 2048, 2048)
-          m = { v: [], uv: [], ix: [] }
-        }
-        ctx.save()
-        ctx.translate(col * 512 + 4, row * 64 + 2)
-        if (s.bg) {
-          ctx.fillStyle = s.bg
-          ctx.fillRect(0, 0, 504, 60)
-        }
-        const sz = 49
-        ctx.font =
-          'bold ' +
-          sz +
-          'px ' +
-          (s.face === 'serif' ? '"STKaiti","KaiTi","SimSun",serif' : '"Microsoft YaHei",sans-serif')
-        ctx.textAlign = 'center'
-        ctx.textBaseline = 'middle'
-        ctx.fillStyle = s.color
-        ctx.translate(252, 31)
-        ctx.scale(471 / Math.max(1, ctx.measureText(s.text).width), 1)
-        ctx.fillText(s.text, 0, 0)
-        ctx.restore()
-        const n = m.v.length / 3
-        for (let j = 0; j < 4; j++) {
-          const u = j === 1 || j === 2 ? 1 : 0,
-            v = j > 1 ? 1 : 0,
-            l = (u - 0.5) * s.w
-          m.v.push(s.x + Math.cos(s.angle) * l, s.y + (v - 0.5) * s.h, s.z + Math.sin(s.angle) * l)
-          m.uv.push((col * 512 + 5 + 502 * u) / 2048, 1 - (row * 64 + 3 + 58 * (1 - v)) / 2048)
-        }
-        m.ix.push(n, n + 1, n + 2, n, n + 2, n + 3)
-        if (idx === 127 || i === arr.length - 1) {
-          const tex = new T.CanvasTexture(atlas)
-          tex.colorSpace = T.SRGBColorSpace
-          tex.anisotropy = 4
-          const g = new T.BufferGeometry()
-          g.setAttribute('position', new T.Float32BufferAttribute(m.v, 3))
-          g.setAttribute('uv', new T.Float32BufferAttribute(m.uv, 2))
-          g.setIndex(m.ix)
-          const o = new T.Mesh(
-            g,
-            new T.MeshBasicMaterial({
-              map: tex,
-              side: T.DoubleSide,
-              transparent: true,
-              alphaTest: 0.18,
-              depthWrite: false,
-            }),
-          )
-          this.view.labels.add(o)
-          if (i < arr.length - 1) {
-            const frozen = canvas(2048, 2048)
-            frozen.getContext('2d').drawImage(atlas, 0, 0)
-            tex.image = frozen
-          }
-        }
+      // Thin building numbers only need two characters. A separate narrow
+      // cell avoids allocating a full 512-pixel strip for each small plaque.
+      const regular = [],
+        small = []
+      for (const s of this.signs) {
+        const bucket = s.w <= 0.52 && s.text.length <= 3 ? small : regular
+        bucket.push(s)
       }
       this.signs = []
+      this.labelSheets(regular, 512)
+      this.labelSheets(small, 128)
+    }
+    labelSheets(labels, cell) {
+      // Each texture owns its own canvas. The final sheet only needs its
+      // occupied rows, rounded up to a power of two for mipmaps.
+      const cols = 2048 / cell
+      for (let start = 0; start < labels.length; start += cols * 32) {
+        const batch = labels.slice(start, start + cols * 32),
+          w = cell * Math.min(cols, 2 ** Math.ceil(Math.log2(batch.length))),
+          h = 64 * 2 ** Math.ceil(Math.log2(Math.ceil(batch.length / cols))),
+          atlas = canvas(w, h),
+          ctx = atlas.getContext('2d'),
+          m = { v: [], uv: [], ix: [] }
+        for (let i = 0; i < batch.length; i++) {
+          const s = batch[i],
+            col = i % cols,
+            row = Math.floor(i / cols)
+          ctx.save()
+          ctx.translate(col * cell + 4, row * 64 + 2)
+          if (s.bg) {
+            ctx.fillStyle = s.bg
+            ctx.fillRect(0, 0, cell - 8, 60)
+          }
+          ctx.font =
+            'bold 49px ' +
+            (s.face === 'serif'
+              ? '"STKaiti","KaiTi","SimSun",serif'
+              : '"Microsoft YaHei",sans-serif')
+          ctx.textAlign = 'center'
+          ctx.textBaseline = 'middle'
+          ctx.fillStyle = s.color
+          ctx.translate((cell - 8) * 0.5, 31)
+          ctx.scale(((cell - 8) * 0.935) / Math.max(1, ctx.measureText(s.text).width), 1)
+          ctx.fillText(s.text, 0, 0)
+          ctx.restore()
+          const n = m.v.length / 3
+          for (let j = 0; j < 4; j++) {
+            const u = j === 1 || j === 2 ? 1 : 0,
+              v = j > 1 ? 1 : 0,
+              l = (u - 0.5) * s.w
+            m.v.push(
+              s.x + Math.cos(s.angle) * l,
+              s.y + (v - 0.5) * s.h,
+              s.z + Math.sin(s.angle) * l,
+            )
+            m.uv.push((col * cell + 5 + (cell - 10) * u) / w, 1 - (row * 64 + 3 + 58 * (1 - v)) / h)
+          }
+          m.ix.push(n, n + 1, n + 2, n, n + 2, n + 3)
+        }
+        const tex = new T.CanvasTexture(atlas)
+        tex.colorSpace = T.SRGBColorSpace
+        tex.anisotropy = 4
+        const g = new T.BufferGeometry()
+        g.setAttribute('position', new T.Float32BufferAttribute(m.v, 3))
+        g.setAttribute('uv', new T.Float32BufferAttribute(m.uv, 2))
+        g.setIndex(m.ix)
+        const o = new T.Mesh(
+          g,
+          new T.MeshBasicMaterial({
+            map: tex,
+            side: T.DoubleSide,
+            transparent: true,
+            alphaTest: 0.18,
+            depthWrite: false,
+          }),
+        )
+        this.view.labels.add(o)
+      }
     }
     flush() {
       for (const b of this.parts.values()) {

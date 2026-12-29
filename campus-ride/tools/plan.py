@@ -11,11 +11,11 @@ from shapely.geometry import Polygon, LineString, Point, box
 from shapely.ops import polygonize, unary_union
 
 
-def build(config, root):
+def build(config, root, source=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("osm", type=Path)
     parser.add_argument("--dest", type=Path, default=root / "assets/plan.js")
-    args = parser.parse_args()
+    args = parser.parse_args([str(source)] if source is not None else None)
     lon, lat, dx, dz = config["origin"]
     r = ET.parse(args.osm).getroot()
 
@@ -31,9 +31,7 @@ def build(config, root):
     }
     w = {
         int(e.get("id")): [
-            nodes[int(t.get("ref"))]
-            for t in e.findall("nd")
-            if int(t.get("ref")) in nodes
+            nodes[int(t.get("ref"))] for t in e.findall("nd") if int(t.get("ref")) in nodes
         ]
         for e in r.findall("way")
     }
@@ -64,16 +62,21 @@ def build(config, root):
 
     nodes = {i: orient(*p) for i, p in nodes.items()}
     w = {i: [orient(*p) for p in ring] for i, ring in w.items()}
-    camp = Polygon(w[config["boundary"]]).buffer(0)
 
     def geom(ways):
         rings = []
         for role in ["outer", "inner"]:
-            x = [LineString(w[i]) for i, a in ways if a == role]
+            x = [
+                LineString(w[i])
+                for i, a in ways
+                if (a or "outer") == role and len(w[i]) > 1
+            ]
             rings.append(unary_union(list(polygonize(x))).buffer(0))
         return rings[0].difference(rings[1])
 
     rm = {i: geom(ids) for i, (t, ids) in rels.items()}
+    boundary = config["boundary"]
+    camp = rm[boundary] if boundary in rm else Polygon(w[boundary]).buffer(0)
 
     # Keep building parts with known raised passages alongside the main shells.
     # Exclude aggregate outlines when the member blocks fully represent a building.
@@ -115,7 +118,10 @@ def build(config, root):
             n = "grass"
         if n in ["construction", "brownfield", "residential"]:
             n = "surround"
-        if t.get("leisure") in ["pitch", "track", "swimming_pool"]:
+        if t.get("leisure") == "swimming_pool":
+            # Many mapped pools have no separate sport tag.
+            n = "swimming"
+        elif t.get("leisure") in ["pitch", "track"]:
             n = t.get("sport", "track")
         if i in config.get("sports", {}):
             n = config["sports"][i]
@@ -169,17 +175,11 @@ def build(config, root):
                     t,
                     "height",
                     floor
-                    * (
-                        3.3
-                        if typ in ["residential", "apartments", "dormitory"]
-                        else 4.15
-                    ),
+                    * (3.3 if typ in ["residential", "apartments", "dormitory"] else 4.15),
                 )
                 if height <= ground:
                     height += ground
-                blocks.append(
-                    [i, typ, floor, round(height, 2), round(ground, 2), rings(q)]
-                )
+                blocks.append([i, typ, floor, round(height, 2), round(ground, 2), rings(q)])
             else:
                 grounds.append([i, n, rings(q)])
 
@@ -237,13 +237,16 @@ def build(config, root):
         if t.get("natural") == "tree" and camp.distance(Point(nodes[i])) < 100:
             trees.append(nodes[i])
     db = dict(
-        campus=rings(camp),
+        campus=rings(max(polys(camp), key=lambda p: p.area)),
         blocks=blocks,
         grounds=grounds,
         roads=roads,
         trees=trees,
         rows=rows,
     )
+    if "finish" in config:
+        config["finish"](db, camp)
+    args.dest.parent.mkdir(parents=True, exist_ok=True)
     args.dest.write_text(
         "// Map data © OpenStreetMap contributors · ODbL 1.0 · https://www.openstreetmap.org/copyright\nwindow.CampusPlan="
         + json.dumps(db, ensure_ascii=False, separators=(",", ":"))
@@ -251,3 +254,4 @@ def build(config, root):
         encoding="utf8",
     )
     print({k: len(v) for k, v in db.items()})
+    return db

@@ -204,7 +204,7 @@ void main(){
     o.frustumCulled = false
     o.userData.r = 4000
     view.pedestrians = o
-    view.animating.push((pos, sec) => {
+    view.animating.push((pos, sec, track) => {
       let n = 0
       const radius = [65, 98, 136, 169][view.level]
       for (const r of routes) {
@@ -230,6 +230,27 @@ void main(){
           theta = age * pace * 4.82 + phase * TAU
           weight = Math.min(1, age * 3, clamp((length / pace - age + 0.18) * 4, 0, 1))
         }
+        // Walk around a visitor instead of passing through the first-person
+        // camera. Retain the side for this encounter, even at a crossing.
+        if (!track && !view.airborne && Math.abs(pos.y - y) < 2.47) {
+          const px = pos.x - vx,
+            pz = pos.z - vz,
+            dist2 = px * px + pz * pz
+          if (dist2 < 10.24) {
+            const cross = pz * dx - px * dz
+            if (!r.detour) r.detour = cross < 0 ? 1 : -1
+            const t = clamp((3.2 - Math.sqrt(dist2)) / 2.25, 0, 1)
+            const lateral =
+              clamp(1.144 + r.detour * cross, 0, 1.38) * r.detour * t * t * (3 - 2 * t)
+            const x1 = vx - dz * lateral,
+              z1 = vz + dx * lateral
+            if (field.allows(x1, z1, 0.46) && Math.abs(field.level(x1, z1) - y) < 0.182) {
+              vx = x1
+              vz = z1
+            }
+            if ((vx - pos.x) ** 2 + (vz - pos.z) ** 2 < 0.36) continue
+          } else r.detour = 0
+        } else r.detour = 0
         const ground = field.level(vx, vz)
         foot.setXYZW(n, vx, ground, vz, heading)
         gait.setXYZW(n, height, theta, weight, style)

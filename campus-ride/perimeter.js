@@ -156,5 +156,83 @@
     }
     B.layer()
   }
-  Object.assign(Campus, { perimeter, southWalkway })
+  // Continuous panels use two endpoint heights, including on a slope. The
+  // collision boundary is stamped at the very same points, leaving true gaps at gates.
+  function enclosure(B, F, lines, colors = [0x95806e, 0xf0e2c8, 0x384948]) {
+    const [brick, cap, iron] = colors
+    for (const [style, points] of lines) {
+      let prev = null
+      for (let i = 2; i < points.length; i += 2) {
+        const x = points[i - 2],
+          z = points[i - 1],
+          dx = points[i] - x,
+          dz = points[i + 1] - z
+        const len = Math.hypot(dx, dz)
+        if (len < 0.04) continue
+        const n = Math.max(1, Math.round(len / (style === 1 ? 3.85 : 3.6)))
+        const ax = dx / len,
+          az = dz / len,
+          angle = Math.atan2(az, ax)
+        const pier = style === 1 ? 0.145 : 0.345,
+          height = style === 1 ? 1.83 : 2.15
+        const samples = Math.ceil(len * F.k * 2.25)
+        if (F.ctx) F.line([x, z, x + dx, z + dz], 0.82, 'building')
+        for (let j = 0; j <= samples; j++)
+          F.stump(x + (dx * j) / samples, z + (dz * j) / samples, 0.44)
+        for (let j = 0; j <= n; j++) {
+          const u = x + (dx * j) / n,
+            v = z + (dz * j) / n
+          const y = F.level(u, v)
+          if (!j && prev) continue
+          B.layer('solid', 585)
+          B.box(
+            u,
+            y + height / 2 - 0.16,
+            v,
+            pier,
+            height + 0.36,
+            pier + 0.068,
+            style === 1 ? iron : brick,
+            style === 1 ? 26 : 1,
+            angle,
+          )
+          B.box(u, y + height + 0.047, v, pier + 0.095, 0.118, pier + 0.16, cap, 24, angle)
+          if (prev) {
+            const [a, b, h] = prev
+            const quad = (bottom, top, thick, c, id, m = 1) => {
+              const edge = (p, q, Y, k) => [p - thick * az, Y + k, q + thick * ax]
+              B.quad(
+                edge(a, b, h, bottom),
+                edge(u, v, y, bottom),
+                edge(u, v, y, top),
+                edge(a, b, h, top),
+                c,
+                id,
+                m,
+                1,
+              )
+            }
+            const base = style === 1 ? 0.28 : 0.72
+            // Double-sided faces and a bevelled limestone coping. Keep the
+            // bottom below the local grade even when the ridge curves rapidly.
+            for (const sign of [-1, 1]) quad(-0.74, base, 0.145 * sign, brick, 1)
+            B.quad(
+              [a + 0.19 * az, h + base, b - 0.19 * ax],
+              [u + 0.19 * az, y + base, v - 0.19 * ax],
+              [u - 0.19 * az, y + base, v + 0.19 * ax],
+              [a - 0.19 * az, h + base, b + 0.19 * ax],
+              cap,
+              24,
+            )
+            for (const sign of [-1, 1]) quad(base - 0.082, base, 0.186 * sign, cap, 24)
+            B.layer('solid', 393)
+            quad(base, height - 0.084, 0, iron, 113, Math.max(2, Math.round(len / n / 0.176)))
+          }
+          prev = [u, v, y]
+        }
+      }
+    }
+    B.layer()
+  }
+  Object.assign(Campus, { perimeter, southWalkway, enclosure })
 })()

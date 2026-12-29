@@ -31,7 +31,7 @@
     }
     return [x / n, z / n]
   }
-  function routeLine(B, a, w, y, color, tag) {
+  function routeLine(B, a, w, y, color, tag, surface) {
     // Use a continuous mitered ribbon, with joins clamped at sharp corners.
     let prev
     for (let i = 0; i < a.length; i += 2) {
@@ -54,7 +54,8 @@
           [x - s, y, z - c],
           [x + s, y, z + c],
         ]
-      if (prev) B.quad(prev[0], prev[1], p[1], p[0], color, tag)
+      if (prev && !surface?.(B, prev, p, color, tag))
+        B.quad(prev[0], prev[1], p[1], p[0], color, tag)
       prev = p
     }
   }
@@ -81,7 +82,7 @@
       false,
     )
   }
-  function court(B, a, type, id, zh) {
+  function court(B, F, a, type, id, zh) {
     const r = a[0]
     let length = 0,
       angle = 0
@@ -122,6 +123,7 @@
         patch((l / 2 - 2.82) * t, 0, 5.64, 4.63, 0xb5624e)
         const u = x + Math.cos(angle) * t * (l * 0.5 + 0.41),
           v = z + Math.sin(angle) * t * (l * 0.5 + 0.41)
+        F.stump(u, v, 0.49)
         B.col(u, v, 0, 3.39, 0.098, 0x295456, 26, 6)
         B.box(
           u - t * Math.cos(angle),
@@ -141,17 +143,18 @@
     else B.line(ring(x, z, 1.78, 1.78, 19), 0.181, 0.094, mark, 0, true)
   }
   function streetLight(B, x, z, double = true, angle = 0, h = 6.4) {
+    const base = Math.max(0, B.view.groundReliefAt?.(x, z) ?? 0)
     const c = double ? 0xf7f5e7 : 0x494948
-    B.col(x, z, 0.08, h * 0.87, 0.104, c, 26, 7, 0.065)
-    B.col(x, z, 0.02, 0.49, 0.185, c, 26, 8, 0.128)
+    B.col(x, z, base + 0.08, base + h * 0.87, 0.104, c, 26, 7, 0.065)
+    B.col(x, z, base + 0.02, base + 0.49, 0.185, c, 26, 8, 0.128)
     for (const s of double ? [-1, 1] : [1]) {
-      let p = vec(x, h * 0.825, z)
+      let p = vec(x, base + h * 0.825, z)
       for (let i = 1; i <= 6; i++) {
         const a = (PI * 0.5 * i) / 6,
           d = s * 1.13 * (1 - Math.cos(a))
         const q = vec(
           x + d * Math.cos(angle),
-          h * 0.825 + Math.sin(a) * 1.17,
+          base + h * 0.825 + Math.sin(a) * 1.17,
           z + d * Math.sin(angle),
         )
         B.tube(p, q, 0.064, c, 26, 6, 0.047, false)
@@ -165,8 +168,10 @@
     const { B, db, F, S, site, rnd, zh } = ctx
     // Lower land avoids any coplanar interference with the water surface.
     B.plane(0, -0.185, 0, 5200, 5200, zh ? 0x5e8652 : 0x89985d, 10)
-    B.poly(db.campus, -0.097, zh ? 0x7ea14e : 0x94ac58, 10)
-    F.fill(db.campus, 'lawn')
+    for (const parcel of db.parcels || [db.campus]) {
+      B.poly(parcel, -0.097, site.lawn ?? (zh ? 0x7ea14e : 0x94ac58), 10)
+      F.fill(parcel, 'lawn')
+    }
     const allow = (id) => !S.skipGround?.has(id)
     const colors = {
       wood: 0x50723f,
@@ -206,7 +211,7 @@
         F.fill(a, 'paved')
       }
       if (['basketball', 'tennis', 'soccer', 'badminton', 'volleyball'].includes(t)) {
-        court(B, a, t, i, zh)
+        court(B, F, a, t, i, zh)
         F.fill(a, 'paved', 1)
       }
     }
@@ -226,7 +231,7 @@
         car = t === 'residential' || w >= 8
       const y = (walking ? 0.048 : car ? 0.091 : 0.073) + (i % 8) * 0.0008 + (bridge ? 0.048 : 0)
       const curb = (!walking && w > 4) || (bridge && w > 1)
-      if (curb) routeLine(B, a, w + (walking ? 0.4 : 1.73), y - 0.015, 0xb4b2a4, 15)
+      if (curb) routeLine(B, a, w + (walking ? 0.4 : 1.73), y - 0.015, 0xb4b2a4, 15, S.roadSurface)
       routeLine(
         B,
         a,
@@ -234,6 +239,7 @@
         y,
         walking ? (t === 'path' ? 0xbcab91 : 0xcac6b8) : car ? roadColor : 0x85817a,
         walking ? 16 : 12,
+        S.roadSurface,
       )
       F.line(a, w + (walking ? 0.6 : 1), walking ? 'paved' : 'road')
       if (w >= big || ['primary', 'secondary', 'motorway'].includes(t)) lanes(B, a, w)
@@ -259,10 +265,21 @@
     const { B, db, F, S, zh, rnd } = ctx
     for (const [i, t, floors, h, base, a] of db.blocks) {
       if (S.skipBlock(i)) continue
+      if (db.parcels && t === 'roof') {
+        B.band(a, Math.max(h - 0.34, base), h, 0xddd8cb, 24)
+        B.poly(a, h, 0xd7d2c4, 24)
+        B.poly(a, Math.max(h - 0.34, base), 0xc8c5ba, 24)
+        continue
+      }
       const [x, z] = footprint(a[0]),
-        central = zh
-          ? x > -110 && x < 273 && z < 140 && z > -535
-          : x > -625 && x < 511 && z > -1391 && z < 306
+        central = db.parcels
+          ? x > ctx.site.range[0] &&
+            x < ctx.site.range[2] &&
+            z > ctx.site.range[1] &&
+            z < ctx.site.range[3]
+          : zh
+            ? x > -110 && x < 273 && z < 140 && z > -535
+            : x > -625 && x < 511 && z > -1391 && z < 306
       const house = t === 'residential' || t === 'apartments' || t === 'dormitory'
       // In the surrounding districts keep surveyed heights when present. Residential
       // shells with missing levels use a neighbourhood estimate, never a survey claim.
@@ -280,8 +297,9 @@
       if (house && !central) c = [0xcfc3ad, 0xbeb9ae, 0xc5ac97, 0xb7b5ae, 0xc2b6a3, 0xd9c7b1][i % 6]
       c = tint(c, 0.855 + 0.184 * rnd())
       const type = house ? 102 : central ? 100 : 103
+      if (S.passage?.(ctx, i, a, height)) continue
       if (base < 1.8) F.fill(a, 'building', 0.37)
-      if (S.drawBlock?.(ctx, i, a)) continue
+      if (S.drawBlock?.(ctx, i, a, { height, base, count, house, central, c, type })) continue
       B.layer('solid', central ? 1170 : 1540)
       B.band(
         a,
@@ -356,9 +374,12 @@
   function verges(ctx) {
     const { B, db, F, G, zh } = ctx
     const rand = rng(4109)
-    const mask = new Ground(zh ? [-755, -1002, 861, 659] : [-1130, -1710, 1270, 770], 0.65)
-    mask.rect(0, -371, 3100, 3100, 'lawn')
-    mask.fill(db.campus, 'blocked', 1.15)
+    const mask = new Ground(
+      ctx.site.backdrop || (zh ? [-755, -1002, 861, 659] : [-1130, -1710, 1270, 770]),
+      0.65,
+    )
+    mask.rect(0, 0, 4800, 4800, 'lawn')
+    for (const parcel of db.parcels || [db.campus]) mask.fill(parcel, 'blocked', 1.15)
     for (const [id, tag, rings] of db.grounds) {
       if (
         [
@@ -383,12 +404,14 @@
     const at = (x, z, h, t) => {
       if (
         mask.at(x, z) < 30 ||
+        (db.parcels && (F.at(x, z) >= 70 || ctx.S.open(x, z))) ||
         (F.at(x, z) > 0 && F.at(x, z) < 20) ||
         (zh && Math.abs(x) < 28 && z > 116 && z < 180) ||
-        (!zh && x > -65 && x < 49 && z > 302 && z < 395)
+        (!db.parcels && !zh && x > -65 && x < 49 && z > 302 && z < 395)
       )
         return
-      G.add(x, z, h, t, -0.16, true)
+      const base = ctx.world.groundReliefAt?.(x, z) ?? -0.16
+      G.add(x, z, h, t, base > 0.03 ? base - 0.34 : base, true)
     }
     for (const [id, typ, w, bridge, r] of db.roads) {
       if (bridge || w < 4.5 || typ === 'canal') continue
@@ -410,29 +433,35 @@
     for (let j = 0; j < (zh ? 5100 : 6700); j++) {
       const x = mask.x + (rand() * mask.w) / mask.k,
         z = mask.z + (rand() * mask.h) / mask.k
-      if (!zh && x > 800 && z < -210) continue
+      if (!db.parcels && !zh && x > 800 && z < -210) continue
       if (zh && x > 115 && z < -265) {
         for (let i = 0; i < 2; i++)
           at(x + rand() * 10, z + rand() * 10, 6.5 + rand() * 8, [1, 3, 0, 10][j % 4])
       }
       at(x, z, 5.5 + rand() * 8, zh ? [0, 1, 6, 10][j % 4] : [0, 1, 6, 8][j % 4])
     }
+    ctx.S.outerGroves?.(ctx, mask)
   }
   function plant(ctx) {
     const { B, db, F, S, zh, rnd, G } = ctx
-    for (const [x, z] of db.trees) G.add(x, z, 7 + 5 * rnd(), rnd() < 0.32 ? 2 : 0, 0, true)
+    const canopy = (x, z, h, type) => {
+      if (db.parcels && (F.at(x, z) !== 32 || S.open(x, z))) return
+      G.add(x, z, h, type, 0, !db.parcels)
+    }
+    for (const [x, z] of db.trees) canopy(x, z, 7 + 5 * rnd(), rnd() < 0.32 ? 2 : 0)
     for (const a of db.rows) {
-      if (!zh && a[0] > 72 && a[0] < 131 && a[1] > -596) continue
+      if (!db.parcels && !zh && a[0] > 72 && a[0] < 131 && a[1] > -596) continue
       edges(
         a,
         (x, z, u, v, l) => {
           for (let j = 0; j < l - 1; j += 8.2)
-            G.add(x + u * j, z + v * j, 8 + rnd() * 5, zh ? 0 : 2, 0, true)
+            canopy(x + u * j, z + v * j, 8 + rnd() * 5, zh ? 0 : 2)
         },
         false,
       )
     }
     S.plant(ctx)
+    S.alongRoads?.(ctx)
     // Densities are illustrative, but the sampled wood and lawn boundaries
     // and the places where planting stops come from the plan.
     for (const [i, t, all] of db.grounds) {
@@ -464,8 +493,12 @@
         )
       }
     }
-    const envelope = zh ? [-96, -508, 244, 132] : [-578, -1390, 850, 308]
-    for (let j = 0; j < (zh ? 1690 : 14200); j++) {
+    const envelope = db.parcels
+      ? ctx.site.range
+      : zh
+        ? [-96, -508, 244, 132]
+        : [-578, -1390, 850, 308]
+    for (let j = 0; j < (ctx.site.plants ?? (zh ? 1690 : 14200)); j++) {
       const [a, b, c, d] = envelope,
         x = mix(a, c, rnd()),
         z = mix(b, d, rnd())
@@ -517,7 +550,10 @@
     const path = new Path(new Float32Array(await decode(window.TourData.ride))).compose(
       S.cues || [],
     )
-    const F = new Ground(zh ? [-150, -560, 315, 200] : [-700, -1460, 1000, 425], zh ? 4 : 2)
+    const F = new Ground(
+      site.bounds || (zh ? [-150, -560, 315, 200] : [-700, -1460, 1000, 425]),
+      site.scale ?? (zh ? 4 : 2),
+    )
     const G = new Grove(B, path, F, site)
     const ctx = { B, F, G, path, world, site, db, S, zh, rnd: rng(87694), actors: [] }
     report('铺设道路与水岸', 0.22)
@@ -529,7 +565,8 @@
     report('搭建校园地标', 0.4)
     await pause()
     S.build(ctx)
-    Campus.perimeter(ctx)
+    if (db.walls) Campus.enclosure(B, F, db.walls, S.fence)
+    else Campus.perimeter(ctx)
     B.flush()
     B.stamp()
     F.read()

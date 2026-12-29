@@ -50,7 +50,7 @@ window.TourUI = (() => {
   const clock = (t) =>
     [Math.floor(t / 60), Math.floor(t % 60)].map((n) => String(n).padStart(2, '0')).join(':')
   $('duration').textContent = clock(site.duration)
-  $('distance').textContent = site.chapters.length + ' 处地标'
+  $('distance').textContent = site.chapters.length + (site.places?.length || 0) + ' 处地标'
   const state = {
     theme: 'dark',
     size: 16,
@@ -64,12 +64,20 @@ window.TourUI = (() => {
     curve: 1,
     repeat: 1,
     weather: 0,
+    daypart: 1,
+    season: 2,
     photo: 1920,
   }
   const key = site.id + '.preferences'
   const system = matchMedia('(prefers-color-scheme: light)')
+  const times = ['清晨', '白天', '黄昏', '夜晚'],
+    seasons = ['春季', '夏季', '秋季', '冬季']
+  const timeKeys = ['dawn', 'day', 'dusk', 'night'],
+    seasonKeys = ['spring', 'summer', 'autumn', 'winter']
   const fields = [
-    ['weather', '天气与光照', TourWeather.names.map((name, i) => [i, name])],
+    ['daypart', '时段', times.map((s, i) => [i, s])],
+    ['season', '季节', seasons.map((s, i) => [i, s])],
+    ['weather', '天气', TourWeather.names.map((name, i) => [i, name])],
     [
       'quality',
       '画质',
@@ -177,8 +185,37 @@ window.TourUI = (() => {
     state.cameraRevision = 2
     if (Number.isInteger(saved.volume)) state.volume = Math.max(0, Math.min(100, saved.volume))
   } catch {}
-  const initialWeather = new URLSearchParams(location.search).get('weather')
-  if (/^[0-6]$/.test(initialWeather)) state.weather = Number(initialWeather)
+  const query = new URLSearchParams(location.search)
+  if (query.has('via') && query.has('line')) {
+    for (const [k, , opts] of fields)
+      if (
+        ['comfort', 'quality', 'curve', 'radar'].includes(k) &&
+        query.has(k) &&
+        opts.some(([n]) => n === Number(query.get(k)))
+      )
+        state[k] = Number(query.get(k))
+    if (query.has('volume') && /^\d{1,3}$/.test(query.get('volume')))
+      state.volume = Math.min(100, Number(query.get('volume')))
+  }
+  if (query.has('line')) state.repeat = 1
+  const initialWeather = query.get('weather')
+  const weatherKey = ['clear', 'cloudy', 'fog', 'rain', 'snow', 'sunset', 'starry'].indexOf(
+    initialWeather,
+  )
+  if (weatherKey >= 0) state.weather = weatherKey
+  else if (/^[0-6]$/.test(initialWeather)) state.weather = Number(initialWeather)
+  const presetTime = () => (state.weather === 5 ? 2 : 3)
+  if (state.weather >= 5) state.daypart = presetTime()
+  for (const [key, name, options] of [
+    ['daypart', 'time', timeKeys],
+    ['season', 'season', seasonKeys],
+  ]) {
+    const token = query.get(name)
+    const index = options.indexOf(token)
+    if (index >= 0) state[key] = index
+    if (/^[0-3]$/.test(token)) state[key] = Number(token)
+  }
+  if (state.weather >= 5 && state.daypart !== presetTime()) state.weather = 0
   const track = $('track'),
     dialog = $('settings'),
     atlas = $('atlas')
@@ -203,7 +240,14 @@ window.TourUI = (() => {
     e.textContent = message
     e.hidden = false
     clearTimeout(timeout)
-    timeout = setTimeout(() => (e.hidden = true), ms)
+    const id = (timeout = setTimeout(() => (e.hidden = true), ms))
+    // A walk hint can be dismissed as soon as the visitor moves, without
+    // taking down a newer weather, navigation or accessibility message.
+    return () => {
+      if (id !== timeout) return
+      clearTimeout(id)
+      e.hidden = true
+    }
   }
   let requested = false
   function music(on = !requested) {
@@ -221,7 +265,11 @@ window.TourUI = (() => {
       track.play().catch((err) => {
         if (err.name !== 'AbortError') {
           music(false)
-          toast('音频无法播放，请检查本地配乐文件。')
+          toast(
+            err.name === 'NotAllowedError'
+              ? '浏览器已暂停配乐，按 B 继续。'
+              : '音频无法播放，请检查本地配乐文件。',
+          )
         }
       })
     } else track.pause()
@@ -374,10 +422,24 @@ window.TourUI = (() => {
     state.volume +
     '"></label></div>' +
     '<section class="help"><h3>怎么逛校园</h3>' +
-    '<p>上车后点“开始”或按空格发车。再按一次暂停，点“结束”或方形停止键回到封面。点速度选择随坡变速或目标时速，按 + 或 − 调整。弯道缓速会在急转前减速，出弯后恢复。关闭后可严格定速。方向键左右跳五秒，X 结束乘车。</p><p>点击天气图标可选择晴朗、多云、晨雾、小雨、飘雪、晚霞或星夜。Y 依次切换。默认稳定前视。拖动环顾，双指或滚轮变焦。默认循环行驶，按 N 切换单圈。按 G 预约下一站，列车会逐渐减速，停稳后自动下车。再按 G 可取消。Shift + G 就地下车。步行时按 G 回到列车。</p>' +
-    '<p>步行用 WASD 或左下摇杆，按住 Shift 加速。方向键转头，R 回正，M 选地标或地图上的任意地点。步行时选“指路”，沿地面箭头行走。点方向提示可面向下一处路标。</p>' +
-    '<p>地图里带门图标的教学楼可参观。靠近教学楼按 I 进出，E 坐下或起身，L 换板书，K 控制灯光。右侧阅览室可以坐下看导览册，点左页回看，点右页或按 L 翻页，M 在地图上查看该页地标。室内为参考实拍绘制的示意空间。</p>' +
+    '<p>上车后点“开始”或按空格发车。再按一次暂停，点“结束”或方形停止键回到封面。点速度选择随坡变速或目标时速，按 + 或 − 调整。弯道缓速会在急转前减速，出弯后恢复。关闭后可严格定速。方向键左右跳五秒，X 结束乘车。</p><p>点天气图标组合时段、季节和天气。按 J 换时段、H 换季节、Y 换天气。晚霞和星夜会同时调整时段。默认稳定前视。拖动环顾，双指或滚轮变焦。按 C 选择单校区或跨校区线路。跨区时，每校区跑一圈后自动换乘。按 N 切换单圈停车和循环行驶。按 G 预约下一站，列车会逐渐减速，停稳后自动下车。再按 G 可取消。Shift + G 就地下车。步行时按 G 回到列车。</p>' +
+    '<p>步行用 WASD 或左下摇杆，按住 Shift 加速。方向键转头，R 回正，M 选地标或地图上的任意地点。步行时选“指路”，沿地面箭头行走。点方向提示可面向下一处路标。按 V 或点“沿路走”可跟随路线，手动移动随时接管。</p>' +
+    (site.rooms
+      ? '<p><b>步行路线</b>　M 打开地图，点“游览路线”，选“校园生活”能从食堂逛到宿舍。点站名换起点，到站后按 V 去下一站。食堂直接走进去，靠近有书的餐桌按 E 坐下。</p>' +
+        '<p><b>室内参观</b>　在地图筛选教学楼、图书馆或宿舍。走向正门、点门或按 I 进入。走回门口、点出口或按 I、G 出楼。点椅子可选座，E 就座或起身，K 开关灯。点床梯、护栏或按 X 看上铺，点“下床”或移动回到床边。</p>' +
+        '<p><b>看书与上课</b>　L 在教室换板书，在馆内翻书，在寝室开合窗帘。点左、右页也能翻阅，按 M 查看书页里的地点。点走廊导览板可在地图定位。有“看大屏”的讲堂按 V 放大，左右方向键翻页，再按 V 收起。</p>' +
+        '<p>' +
+        ({
+          s: '阳光餐厅的两面墙讲述成电食堂变迁。欣苑和北区宿舍可点门牌或按 V 比较三、四、六人间。主楼和图书馆的南北门都能进出。',
+          p: '学生大食堂的休闲餐厅在一层西侧。青溪、丹阳、蓝田和紫云可看四种寝室。澄月学园 5 至 8 舍点门牌或按 V 切换单、双人间。',
+          y: '一食堂和四食堂都能步行进入。一教可点展板看机械演示，三教沿楼梯上回廊，往前走进光学演示教室。留学生宿舍可按 V 切换单、双人间。',
+        }[site.key] || '') +
+        '室内参照公开资料搭建，宿舍为样板间。</p>'
+      : '<p>地图里带门图标的教学楼可参观。靠近教学楼按 I 进出，E 坐下或起身，L 换板书，K 控制灯光。右侧阅览室可以坐下看导览册，点左页回看，点右页或按 L 翻页，M 在地图上查看该页地标。室内为参考实拍绘制的示意空间。</p>') +
     '<p>U 放飞无人机或返航。WASD 或左摇杆平移，E 上升，Q 下降。轻点微调，长按连续升降，按住 Shift 加速。T 俯视，G 就近落地。地图选点后点无人机图标，镜头会对准地标。O 开关环绕，平移或转头可随时接管。</p>' +
+    (document.getElementById('cruise')
+      ? '<p>无人机升空后点“巡航”或按 V，沿地图上的蓝色虚线自动飞行。再按 V 在空中暂停或继续，按 G 到访当前标注的地标，U 回到原位。</p>'
+      : '') +
     '<p>P 保存风景照（不含操作面板及指路箭头）　Z 隐藏界面　B 配乐　F 全屏　? 帮助</p></section>' +
     '<section class="version"><h3>' +
     app.title +
@@ -394,7 +456,7 @@ window.TourUI = (() => {
     '</p></section>' +
     '<section class="source"><h3>关于场景</h3><p>' +
     (site.key === 'h'
-      ? '根据 <a href="https://github.com/WangXizhe-dev/HUST-Campus-Coaster" target="_blank" rel="noopener noreferrer">WangXizhe-dev 原作</a>适配。三维模型与轨迹按 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> 使用，网页简化网格并重新实现材质和步行系统。步行范围为原作轨道附近。<a href="NOTICE.md" target="_blank" rel="noopener">地形与授权</a> · <a href="HUST-source.zip" download>原作源码与布局</a>'
+      ? '根据 <a href="https://github.com/WangXizhe-dev/HUST-Campus-Coaster" target="_blank" rel="noopener noreferrer">WangXizhe-dev 原作</a>适配。三维模型与轨迹按 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> 使用，网页简化网格并重新实现材质和步行系统。可在主校区自由步行，沿山径、校园路、湖岸和新增围墙探索。<a href="NOTICE.md" target="_blank" rel="noopener">地形与授权</a> · <a href="HUST-source.zip" download>原作源码与布局</a>'
       : '参照校园导览图、卫星影像、公开实拍和地图数据搭建。建筑高度及植被为估计，过山车为虚构设施。<a href="SOURCES.md" target="_blank" rel="noopener">实景依据与差异</a>') +
     '</p><p>仅供虚拟游览。地图 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap 贡献者</a> · ODbL　' +
     (site.key === 'h'
@@ -412,15 +474,76 @@ window.TourUI = (() => {
     },
     main,
   )
-  main.addEventListener('preference', (e) => {
-    if (e.detail === 'weather') climate.apply(state.weather)
-  })
+  // Keep all climate controls in one place. Changing a season leaves
+  // the popover open so that a second choice can follow immediately.
+  const panel = climate.panel
+  panel.classList.add('climate-panel')
+  panel.setAttribute('aria-label', '时段、季节和天气')
+  const sky = document.createElement('div')
+  sky.className = 'sky-row'
+  sky.append(...Array.from(panel.children))
+  const choose = (key, i) => {
+    const input = dialog.querySelector('[data-pref="' + key + '"]')
+    input.value = i
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  }
+  const header = (name, hotkey) => {
+    const h = document.createElement('h3')
+    h.innerHTML = name + '<kbd>' + hotkey + '</kbd>'
+    panel.append(h)
+  }
+  for (const [key, title, letter, labels] of [
+    ['daypart', '时段', 'J', times],
+    ['season', '季节', 'H', seasons],
+  ]) {
+    header(title, letter)
+    const group = document.createElement('div')
+    group.className = 'climate-row'
+    group.setAttribute('role', 'group')
+    group.setAttribute('aria-label', title)
+    labels.forEach((label, i) => {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.textContent = label
+      b.dataset[key] = i
+      b.onclick = () => {
+        choose(key, i)
+        b.blur()
+      }
+      group.append(b)
+    })
+    panel.append(group)
+    climate[key] = () => {
+      climate.hide()
+      choose(key, (state[key] + 1) % 4)
+    }
+  }
+  header('天气', 'Y')
+  panel.append(sky)
+  climate.text = () =>
+    seasons[state.season] + ' · ' + times[state.daypart] + ' · ' + TourWeather.names[state.weather]
+  function updateClimate() {
+    climate.apply(state.weather)
+    const label = '时段 J · 季节 H · 天气 Y　' + climate.text()
+    $('weather').title = label
+    $('weather').setAttribute('aria-label', label)
+    for (const key of ['daypart', 'season', 'weather']) {
+      dialog.querySelector('[data-pref="' + key + '"]').value = state[key]
+      panel
+        .querySelectorAll('[data-' + key + ']')
+        .forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset[key]) === state[key]))
+    }
+  }
+  updateClimate()
   const input = dialog.querySelector('[data-update]')
   input.onclick = () => checkUpdate(input)
   dialog.addEventListener('input', (e) => {
     const k = e.target.dataset.pref
     if (!k) return
     state[k] = k === 'theme' ? e.target.value : Number(e.target.value)
+    if (k === 'weather' && state.weather >= 5) state.daypart = presetTime()
+    if (k === 'daypart' && state.weather >= 5 && state.daypart !== presetTime()) state.weather = 0
+    if (['daypart', 'season', 'weather'].includes(k)) updateClimate()
     apply()
     save()
     main.dispatchEvent(new CustomEvent('preference', { detail: k }))
@@ -457,5 +580,6 @@ window.TourUI = (() => {
     fail,
     closeButton,
     climate,
+    music,
   }
 })()

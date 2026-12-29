@@ -1,0 +1,495 @@
+/* One route selector for cover, settings and the ride controls. */
+#drive-route {
+  margin-left: auto;
+  margin-right: 0.3rem;
+  gap: 0.35rem;
+  color: var(--accent);
+  font-size: 0.88rem;
+}
+#drive-route svg,
+#setting-line svg {
+  width: 1.16rem;
+  height: 1.16rem;
+}
+#setting-line {
+  width: 100%;
+  padding: 0.8rem 1rem;
+  gap: 0.86rem;
+  font-size: 1rem;
+  text-align: left;
+  background: var(--tint);
+  margin-bottom: 0.93rem;
+}
+#setting-line span {
+  flex: 1;
+  white-space: normal;
+}
+#setting-line small {
+  display: block;
+  font-weight: 400;
+  font-size: 0.83rem;
+  color: var(--dim);
+  margin-top: 0.16rem;
+}
+#setting-line svg {
+  flex: none;
+  color: var(--accent);
+}
+#line-picker {
+  width: min(95vw, 38rem);
+}
+#line-picker .scroll {
+  padding: 1.18rem;
+}
+.presets,
+.line-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+.presets button {
+  flex: 1;
+  padding: 0.1rem 0.33rem;
+  border-radius: 0.71rem;
+  background: var(--tint);
+  border: 1px solid transparent;
+}
+.presets [aria-pressed='true'] {
+  color: var(--accent);
+  border-color: currentColor;
+}
+.itinerary {
+  margin: 1.13rem 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  font-size: 0.92rem;
+  line-height: 1.62;
+  font-weight: 600;
+  color: var(--accent);
+}
+.station-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.59rem;
+}
+.station-grid button {
+  padding: 0.39rem;
+  gap: 0.62rem;
+  text-align: left;
+  min-width: 0;
+  background: var(--tint);
+  border: 1px solid var(--line);
+  white-space: normal;
+  overflow: hidden;
+  border-radius: 0.91rem;
+}
+.station-grid button[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+.station-grid button:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.station-grid button:hover:not(:disabled),
+.presets button:hover,
+#setting-line:hover {
+  background: color-mix(in srgb, var(--accent) 12%, var(--paper));
+}
+.station-grid img {
+  object-fit: cover;
+  object-position: center;
+  flex: none;
+  width: 3.74rem;
+  height: 3.74rem;
+  background: var(--line);
+  border-radius: 0.56rem;
+}
+.station-grid span {
+  flex: 1;
+}
+.station-grid small {
+  font-size: 0.71rem;
+  font-weight: 500;
+  display: block;
+  color: var(--dim);
+  margin-bottom: 0.12rem;
+}
+.station-grid b {
+  font-size: 0.95rem;
+}
+.station-grid i {
+  width: 1.6rem;
+  text-align: center;
+  border-radius: 3rem;
+  line-height: 1.6rem;
+  background: var(--tint);
+  font-size: 1rem;
+  font-weight: 580;
+  font-style: normal;
+  margin-right: 0.29rem;
+  flex: none;
+}
+.station-grid button[aria-pressed='true'] i {
+  color: var(--accent-fg);
+  background: var(--accent);
+  font-size: 0.85rem;
+}
+#line-picker .scroll p {
+  margin: 1rem 0 0;
+  font-size: 0.86rem;
+  color: var(--dim);
+  line-height: 1.69;
+}
+.line-actions {
+  padding: 0.83rem 1.17rem;
+  border-top: 1px solid var(--line);
+  justify-content: flex-end;
+}
+.line-actions button {
+  min-height: 2.96rem;
+}
+#next-campus {
+  color: var(--accent);
+}
+#line-transfer {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  color: #fffcf0;
+  background: #0d292b center center / cover;
+  display: grid;
+  place-items: end start;
+  padding: clamp(1rem, 8dvh, 6rem) max(6vw, var(--left));
+  text-shadow: 0 2px 24px #0009;
+  isolation: isolate;
+  transition: opacity 0.72s ease;
+}
+#line-transfer strong {
+  font-size: clamp(2rem, 6.35vw, 4.75rem);
+  display: block;
+  letter-spacing: 0.064em;
+  margin: 0.12em 0;
+}
+#line-transfer small {
+  color: #ffdf91;
+  font-size: clamp(0.84rem, 2.28vw, 1.2rem);
+  letter-spacing: 0.056em;
+}
+#line-transfer p {
+  min-height: 1.6em;
+  font-size: 1rem;
+}
+#stay-here {
+  background: #0c2729b0;
+  color: inherit;
+  border: 1px solid #fffc;
+  margin-top: 1.3rem;
+}
+#line-transfer.open-sky {
+  opacity: 0;
+  pointer-events: none;
+}
+.departure {
+  width: min(72vw, 23rem);
+  height: 4px;
+  border-radius: 1rem;
+  background: #fffa;
+  margin-top: 1.36rem;
+  display: block;
+  overflow: hidden;
+}
+.departure i {
+  height: 100%;
+  display: block;
+  background: #ffcf5e;
+  animation: depart 1.22s linear infinite;
+  transform-origin: left;
+}
+[data-transfer='leaving'] #line-transfer {
+  animation: boarding 0.32s ease both;
+}
+[data-transfer='leaving'] .departure i {
+  animation: remaining var(--transfer-time) linear both;
+}
+@keyframes remaining {
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes boarding {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes depart {
+  0% {
+    transform: translateX(-102%);
+  }
+  100% {
+    transform: translateX(102%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #line-transfer,
+  .departure i,
+  [data-transfer='leaving'] .departure i,
+  [data-transfer='leaving'] #line-transfer {
+    animation: none;
+    transition: none;
+  }
+}
+@media (min-width: 611px) {
+  .starts > * {
+    padding-inline: clamp(0.64rem, 1.24vw, 1.18rem);
+  }
+  .starts .film {
+    padding-inline: 0.4rem;
+    font-size: 0.9rem;
+  }
+  .copy {
+    width: min(91%, 59rem);
+  }
+}
+@media (max-width: 880px) and (min-width: 611px) {
+  .starts {
+    gap: 0.55rem;
+  }
+  .starts > * {
+    font-size: 0.9rem;
+    gap: 0.36rem;
+    padding-inline: 0.61rem;
+  }
+  .starts > * svg {
+    width: 1.16rem;
+    height: 1.16rem;
+  }
+}
+@media (max-width: 610px) {
+  #line-picker .scroll {
+    padding: 0.81rem;
+  }
+  .station-grid button {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 0.37rem;
+    gap: 0.36rem;
+    position: relative;
+  }
+  .station-grid span {
+    padding: 0.02rem 0.14rem 0.24rem;
+  }
+  .station-grid small {
+    line-height: 1.31;
+  }
+  .station-grid i {
+    position: absolute;
+    right: 0.36rem;
+    top: 0.57rem;
+    line-height: 1.36rem;
+    width: 1.36rem;
+    color: white;
+    background: #06181ccd;
+  }
+  .station-grid img {
+    width: 100%;
+    height: clamp(2.48rem, 10.8dvh - 2rem, 4.5rem);
+  }
+  .line-actions {
+    padding: 0.74rem;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  #save-line {
+    flex: 1;
+  }
+  .line-actions button {
+    font-size: 0.86rem;
+    padding: 0.19rem 0.55rem;
+  }
+  .presets button {
+    font-size: 0.84rem;
+  }
+}
+@media (max-height: 510px) and (min-width: 520px) {
+  .starts .film {
+    display: none;
+  }
+}
+/* Fit all six choices above the actions on a short phone. The instructions
+   remain in the scroll region, even at large text settings. */
+@media (max-height: 510px) and (min-width: 520px), (max-height: 699px) and (max-width: 519px) {
+  #line-picker .cap {
+    padding: 0.22rem 0.84rem;
+  }
+  #line-picker .scroll {
+    padding: 0.38rem 0.71rem;
+  }
+  .station-grid {
+    gap: 0.4rem;
+  }
+  .station-grid button {
+    align-items: center;
+    flex-direction: row;
+    padding: 0.26rem;
+    gap: 0.39rem;
+    min-height: 2.8rem;
+    border-radius: 0.67rem;
+  }
+  .station-grid img {
+    width: 2.03rem;
+    height: 2.03rem;
+    border-radius: 0.41rem;
+  }
+  .station-grid span {
+    padding: 0;
+  }
+  .station-grid small {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .station-grid b {
+    font-size: 0.87rem;
+    line-height: 1.15;
+  }
+  .station-grid i {
+    position: static;
+    width: 1.29rem;
+    line-height: 1.29rem;
+    margin: 0 0.13rem 0 0;
+  }
+  .itinerary {
+    margin: 0.35rem 0 0.48rem;
+    font-size: 0.84rem;
+    line-height: 1.32;
+  }
+  #line-picker .scroll p {
+    margin: 0.36rem 0 0.17rem;
+    line-height: 1.4;
+    font-size: 0.79rem;
+  }
+  .line-actions {
+    padding: 0.38rem 0.76rem;
+  }
+  .line-actions button,
+  .presets button {
+    min-height: 2.67rem;
+  }
+}
+@media (max-width: 519px) and (min-height: 511px) and (max-height: 699px) {
+  .station-grid button {
+    min-height: clamp(3rem, 9.4dvh, 3.7rem);
+  }
+}
+@media (max-height: 510px) and (min-width: 520px) {
+  #line-picker {
+    width: min(95vw, 46rem);
+  }
+  .station-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-height: 700px) and (max-width: 610px), (min-width: 611px) and (max-height: 720px) {
+  .itinerary {
+    margin: 0.66rem 0;
+    line-height: 1.4;
+  }
+}
+@media (min-width: 611px) and (min-height: 511px) and (max-height: 720px) {
+  .station-grid img {
+    width: 3rem;
+    height: 3rem;
+  }
+  #line-picker .scroll {
+    padding-top: 0.79rem;
+  }
+}
+@media (max-height: 699px) and (max-width: 519px),
+  (max-height: 510px) and (min-width: 520px) and (max-width: 680px) {
+  /* Preserve the campus name on a single line at 125% text size. */
+  .station-grid button {
+    isolation: isolate;
+    position: relative;
+    padding: 0.23rem 0.39rem;
+    gap: 0.16rem;
+    color: white;
+    background: #182928;
+  }
+  .station-grid img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -2;
+    opacity: 0.52;
+  }
+  .station-grid button::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(105deg, #061314de, #06131463 76%, #06131430);
+  }
+  .station-grid b {
+    font-size: 0.845rem;
+    text-shadow: 0 1px 4px #000b;
+  }
+  .station-grid i {
+    margin: 0;
+  }
+  .station-grid button[aria-pressed='true'] {
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  .station-grid button:hover:not(:disabled) {
+    background: #294950;
+  }
+}
+@media (max-height: 400px) and (min-width: 520px) {
+  #line-picker {
+    max-height: 97dvh;
+  }
+  #line-picker .cap {
+    padding: 2px 0.74rem;
+  }
+  #line-picker .close {
+    min-height: 38px;
+    width: 38px;
+  }
+  #line-picker .scroll {
+    padding: 5px 0.65rem;
+  }
+  .presets button {
+    min-height: 42px;
+  }
+  .line-actions {
+    padding: 5px 0.78rem;
+  }
+  .line-actions button {
+    min-height: 43px;
+  }
+  .station-grid button {
+    min-height: 44px;
+  }
+  .station-grid {
+    gap: 5px;
+  }
+  .itinerary {
+    margin: 5px 0;
+  }
+  #line-picker .scroll p {
+    margin: 7px 0 0;
+    line-height: 1.48;
+  }
+}
+@media (max-width: 364px) {
+  #drive-route {
+    margin: 0;
+    font-size: 0.79rem;
+    padding-inline: 0.48rem;
+  }
+  #drive-route svg {
+    display: none;
+  }
+}

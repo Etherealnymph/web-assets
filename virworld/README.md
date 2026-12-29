@@ -1,5 +1,7 @@
 # 澜港 · Virworld
 
+[简体中文](README_cn.md) · [English](README_en.md) · [打开网站 / Open website](https://etherealnymph.github.io/web-assets/virworld/)
+
 澜港是一座原创的滨水城市。西岸是海湾街区和驿站，东岸是云台与 148 米观景厅。两岸通过澄江跨海桥连通，使用同一份地图、照明和探索旅簿。
 
 ## 本地启动
@@ -125,3 +127,17 @@
 | 东郊 | 1,018.1 ms | 509.1 ms | 1,287,200 | 278,432 |
 | 虹桥 | 810.6 ms | 374.3 ms | 1,804,562 | 208,176 |
 | 正店附近 | 759.9 ms | 336.9 ms | 1,783,776 | 98,866 |
+
+<a name="children"></a>
+
+## 子项目与独立入口
+
+| 项目 | 用途 | README | 入口 |
+| --- | --- | --- | --- |
+| **画卷之门** | 选择一幅长卷，乘车、步行或沿水路寻找画中的建筑。 | [中文](guides/paintings/README_cn.md) · [EN](guides/paintings/README_en.md) | [打开](https://etherealnymph.github.io/web-assets/virworld/paintings.html) |
+| **千里江山图** | 从云水桥亭走到青岚书斋，对比画中的山势与水路。 | [中文](guides/jiangshan/README_cn.md) · [EN](guides/jiangshan/README_en.md) | [打开](https://etherealnymph.github.io/web-assets/virworld/paintings.html?scroll=jiangshan) |
+| **富春山居图** | 沿着芦滩与草亭看江岸地形，再走进富春山居。 | [中文](guides/fuchun/README_cn.md) · [EN](guides/fuchun/README_en.md) | [打开](https://etherealnymph.github.io/web-assets/virworld/paintings.html?scroll=fuchun) |
+| **洛神赋图** | 从洛水初逢前往洛川水榭，切换原画与场景对照。 | [中文](guides/luoshen/README_cn.md) · [EN](guides/luoshen/README_en.md) | [打开](https://etherealnymph.github.io/web-assets/virworld/paintings.html?scroll=luoshen) |
+| **清明上河图** | 先上虹桥，再下船逛街，寻找原画中的店面。 | [中文](guides/qingming/README_cn.md) · [EN](guides/qingming/README_en.md) | [打开](https://etherealnymph.github.io/web-assets/virworld/paintings.html?scroll=qingming) |
+| **澜港 · 画卷素材** | 检查原画素材与画境视图之间的对应关系。 | [中文](art/README_cn.md) · [EN](art/README_en.md) | [文件](https://github.com/Etherealnymph/web-assets/tree/main/virworld/art) |
+| **Virworld · Harbor & Scrolls · 验证与回归<br>`tests`** | 按文件名查找界面、交互或数据验证用例，结合所属工程的运行说明查看测试前提。 | [中文](tests/README_cn.md) · [EN](tests/README_en.md) | [文件](https://github.com/Etherealnymph/web-assets/tree/main/virworld/tests) |

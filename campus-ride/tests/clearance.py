@@ -15,16 +15,18 @@ def check(browser, site, work):
     p = browser.new_page(offline=True, viewport={"width": 960, "height": 540})
     errors = []
     p.on("pageerror", lambda e: errors.append(e))
-    p.on(
-        "console", lambda m: errors.append(m.text[:200]) if m.type == "error" else None
-    )
+    p.on("console", lambda m: errors.append(m.text[:200]) if m.type == "error" else None)
     p.goto(load(ROOT / site, work))
     p.add_script_tag(path=str(LIB / "tests" / "clearance.js"))
     p.evaluate("""async()=>{
  window.world=new Campus.World(Campus.canvas(800,450),site)
  world.quality(1);world.size(800,450)
  window.walls=[]
- const fence=Campus.perimeter,guard=Campus.southWalkway
+ const fence=Campus.perimeter,guard=Campus.southWalkway,outer=Campus.enclosure
+ Campus.enclosure=(B,F,lines,colors)=>{
+   for(const [,points] of lines)for(let j=2;j<points.length;j+=2)walls.push(points.slice(j-2,j+2))
+   outer(B,F,lines,colors)
+ }
  Campus.perimeter=ctx=>{
  const field=ctx.F,raw=field.line
  field.line=function(a,...args){walls.push(a.slice());return raw.call(field,a,...args)}
@@ -88,7 +90,7 @@ def check(browser, site, work):
  return {dist:rail.length,duration:rail.duration,steadyPeak:peak,curvePeak,tilt,lean,maxDeflection:worst,reverse,drift}
  }""")
     print(site, {k: round(v, 6) for k, v in info.items()}, flush=True)
-    geo = p.evaluate("clearance(rail,world,ground,site.chapters)")
+    geo = p.evaluate("clearance(rail,world,ground,site.chapters.concat(site.places||[]))")
     print(
         "landings",
         geo["landings"],
@@ -127,17 +129,29 @@ def check(browser, site, work):
     print("wall checks", walls, flush=True)
     assert walls["samples"] > 100 and walls["tested"] > 100
     assert not walls["passed"] and not walls["through"]
+    if site == "hust-coaster":
+        stairs = p.evaluate("""()=>{
+          const c=site.chapters[11], p=ground.nearest(c[2],c[3]), q=p.clone()
+          const dx=c[4]-p.x,dz=c[5]-p.z,d=Math.hypot(dx,dz)
+          for(let j=0;j<450;j++)ground.walk(p,.1*dx/d,.1*dz/d)
+          const from=ground.nearest(1254,-730)
+          return [!!ground.landingBlocks,q.distanceTo(p),p.y,from.y]
+        }""")
+        # Cross the final riser from East Lake to East 9's open upper court.
+        print("East 9 terrace", stairs, flush=True)
+        assert stairs[0] and stairs[1] > 44 and min(stairs[2:]) > 3.78
     paths = p.evaluate("""async () => {
  const graph=new Campus.FootGraph(ground,site.zh?1.2:1.85)
- const list=site.chapters.map(a=>ground.nearest(a[2],a[3]))
+ const visits=site.chapters.concat(site.places||[])
+ const list=visits.map(a=>ground.nearest(a[2],a[3]))
  const out=[]
  for(let j=0;j<list.length;j++){
  const a=list[j],b=list[(j+1)%list.length]
  const route=await graph.plan(a,b)
- if (!route) throw Error('No walking route from '+site.chapters[j][0])
+ if (!route) throw Error('No walking route from '+visits[j][0])
  let p=a.clone()
  for (const to of route.slice(1)) {
- if(!graph.link(p.x,p.z,to.x,to.z)) throw Error('Wall on path from '+j)
+ if(!graph.link(p.x,p.z,to.x,to.z)) throw Error('Wall on path from '+j+' at '+p.x+','+p.z+' to '+to.x+','+to.z)
  const dx=to.x-p.x,dz=to.z-p.z, n=Math.ceil(Math.hypot(dx,dz)/.16)
  for(let i=0;i<n;i++)ground.walk(p,dx/n,dz/n)
  if(Math.hypot(p.x-to.x,p.z-to.z)>.32)throw Error('Walker stopped on '+j+' at '+p.x+','+p.z+' before '+to.x+','+to.z)
@@ -147,7 +161,10 @@ def check(browser, site, work):
  return out
  }""")
     print("walkway distances (m)", paths, flush=True)
-    assert len(paths) == p.evaluate("site.chapters.length") and min(paths) > 1
+    assert (
+        len(paths) == p.evaluate("site.chapters.length+(site.places||[]).length")
+        and min(paths) > 1
+    )
     flight = p.evaluate("""() => {
  const air=new Campus.Flight(world,site)
  air.prepare()
@@ -200,6 +217,13 @@ if __name__ == "__main__":
         b = pw.chromium.launch(
             channel="chromium", args=["--enable-gpu", "--ignore-gpu-blocklist"]
         )
-        for entry in sys.argv[1:] or ["uestc-campus", "zhuhai-no1", "hust-coaster"]:
+        for entry in sys.argv[1:] or [
+            "uestc-campus",
+            "zhuhai-no1",
+            "hust-coaster",
+            "uestc-shahe",
+            "zju-zijingang",
+            "zju-yuquan",
+        ]:
             check(b, entry, Path(tmp))
         b.close()

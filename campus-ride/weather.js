@@ -107,16 +107,28 @@
       this.T = T
       this.cloud = new T.Vector4()
       this.tint = new T.Vector2()
+      this.seasons = new T.Vector4(0, 0, 1, 0)
+      this.dawn = { value: 0 }
       this.elapsed = 0
       this.scene = new T.Scene()
       this.set(initial, true)
     }
-    set(i, immediate = false) {
+    set(i, immediate = false, daypart, season = 2) {
       i = +i
       if (!Number.isInteger(i) || !values[i]) i = 0
       this.index = i
-      this.target = values[i]
-      this.from = this.value?.slice() || values[i]
+      // Keep the seven original presets usable by the paintings. Campus
+      // rides can also mix precipitation, time of day and foliage.
+      this.daypart = daypart ?? (i === 5 ? 2 : i === 6 ? 3 : 1)
+      this.season = season
+      this.target = [
+        ...values[i].slice(0, 4),
+        +(this.daypart === 2),
+        +(this.daypart === 3),
+        +(this.daypart === 0),
+        ...[0, 1, 2, 3].map((n) => +(season === n)),
+      ]
+      this.from = this.value?.slice() || this.target
       this.phase = immediate ? 1 : 0
       this.update(0)
     }
@@ -130,6 +142,8 @@
           v >= 1 ? this.target : this.from.map((q, i) => q + (this.target[i] - q) * x))
         this.cloud.set(a[0], a[1], a[2], a[3])
         this.tint.set(a[4], a[5])
+        this.dawn.value = a[6]
+        this.seasons.set(a[7], a[8], a[9], a[10])
       }
     }
     get active() {
@@ -249,6 +263,7 @@
     )
     window.addEventListener('resize', hide)
     return {
+      panel,
       apply,
       hide,
       cycle: () => {

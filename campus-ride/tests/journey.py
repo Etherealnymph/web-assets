@@ -11,7 +11,14 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
-FOLDERS = ["uestc-campus", "zhuhai-no1", "hust-coaster"]
+FOLDERS = [
+    "uestc-campus",
+    "zhuhai-no1",
+    "hust-coaster",
+    "uestc-shahe",
+    "zju-zijingang",
+    "zju-yuquan",
+]
 ARGS = [
     "--enable-gpu",
     "--ignore-gpu-blocklist",
@@ -29,7 +36,7 @@ PROBE = """
  trace.ground=r.field
  trace.rail=r.path
  const draw=world.draw.bind(world)
- world.draw=(p,q,fov,t,track)=>{
+ world.draw=(p,q,fov,t,track,...rest)=>{
  const mode=TourUI.main.dataset.mode
  trace.mode=mode
  trace.p=p.clone();trace.q=q.clone();trace.fov=fov;trace.n++;trace.t=t
@@ -53,7 +60,7 @@ PROBE = """
  trace.lean=Math.max(trace.lean,Math.abs(Campus.vec(1,0,0).applyQuaternion(q).y))
  trace.chapter.add(document.getElementById('landmark').textContent)
  }
- return draw(p,q,fov,t,track)
+ return draw(p,q,fov,t,track,...rest)
  }
  return r
  }})
@@ -74,13 +81,9 @@ def open_scene(browser, folder, width=1440, height=900, touch=False, search=""):
     p.set_default_timeout(30000)
     errors = []
     p.on("pageerror", lambda e: errors.append(e.stack[:300]))
-    p.on(
-        "console", lambda m: errors.append(m.text[:300]) if m.type == "error" else None
-    )
+    p.on("console", lambda m: errors.append(m.text[:300]) if m.type == "error" else None)
     start = time.perf_counter()
-    p.goto(
-        (ROOT / folder / "index.html").as_uri() + search, wait_until="domcontentloaded"
-    )
+    p.goto((ROOT / folder / "index.html").as_uri() + search, wait_until="domcontentloaded")
     p.wait_for_selector("[data-ready=true], #retry:visible")
     assert not p.locator("#retry").is_visible(), (
         errors,
@@ -111,7 +114,8 @@ def full(browser, folder, multiple):
     assert p.evaluate("TourUI.state.repeat===0")
     p.evaluate("trace.measure=true")
     p.keyboard.press("Space")
-    p.wait_for_selector("#ending:visible", timeout=int(425000 / multiple) + 45000)
+    limit = p.evaluate("site.duration") * 1250 / multiple + 90000
+    p.wait_for_selector("#ending:visible", timeout=limit)
     info = p.evaluate("""() => {
  const s=trace
  const frames=s.steps.sort((a,b)=>a-b),n=frames.length
@@ -129,9 +133,7 @@ def full(browser, folder, multiple):
     assert info["t"] == round(info["duration"], 3) and info["chapters"] == p.evaluate(
         "site.chapters.length"
     )
-    assert (
-        not info["backwards"] and not info["unexpectedTurns"] and info["lean"] < 0.0001
-    )
+    assert not info["backwards"] and not info["unexpectedTurns"] and info["lean"] < 0.0001
     assert info["horizontalFovRange"] == 0
     p.locator("#explore").click()
     p.wait_for_selector("[data-mode=walk]")

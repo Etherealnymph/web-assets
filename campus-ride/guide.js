@@ -64,7 +64,7 @@
       if (ok) return ok
       const x = this.x(i),
         z = this.z(i)
-      ok = !this.f.allows(x, z, 0.35) ? 1 : this.f.at(x, z) > 82 ? 2 : 3
+      ok = !this.f.allows(x, z, 0.38) ? 1 : this.f.at(x, z) > 82 ? 2 : 3
       this.allowed[i] = ok
       return ok
     }
@@ -80,12 +80,12 @@
     link(x, z, u, v) {
       const f = this.f,
         dist = Math.hypot(x - u, z - v),
-        steps = Math.max(1, Math.ceil(dist / 0.16))
+        steps = Math.max(1, Math.ceil(dist / 0.105))
       let y = f.level(x, z)
       for (let i = 1; i <= steps; i++) {
         const a = x + ((u - x) * i) / steps,
           b = z + ((v - z) * i) / steps
-        if (!f.allows(a, b, 0.33)) return false
+        if (!f.allows(a, b, 0.38)) return false
         const h = f.level(a, b)
         if (Math.abs(h - y) > 0.49) return false
         y = h
@@ -121,7 +121,7 @@
     edge(i, j, d) {
       const m = 1 << d
       if (this.mask[i] & m) return !!(this.edges[i] & m)
-      const rev = 1 << (d + 4) % 8
+      const rev = 1 << ((d + 4) % 8)
       this.mask[i] |= m
       this.mask[j] |= rev
       const x = this.x(i),
@@ -135,7 +135,7 @@
     }
     simplify(points) {
       const result = [points[0]]
-      for (let i = 0; i < points.length - 1; ) {
+      for (let i = 0; i < points.length - 1;) {
         const a = points[i],
           stop = Math.min(points.length - 1, i + 8)
         let j = stop
@@ -216,15 +216,111 @@
       panel.innerHTML =
         '<button id="turn" title="面向下一处路标">' +
         icon('guide') +
-        '<span><b id="destination"></b><small id="remaining"></small></span></button><button id="cancel" aria-label="取消步行指引">' +
+        '<span><b id="destination"></b><small id="remaining"></small></span></button><button id="stroll" title="沿指引步行 (V)，方向键或摇杆可接管" disabled aria-pressed="false">沿路走</button><button id="cancel" aria-label="取消步行指引">' +
         icon('close') +
         '</button>'
       $('app').querySelector('.hud').append(panel)
       this.compass = $('turn').querySelector('svg')
       $('cancel').onclick = () => this.cancel()
+      this.navTitle = $('turn').title
+      this.strollTitle = $('stroll').title
+      $('stroll').onclick = () =>
+        this.trip?.waiting ? this.nextDoor() : this.setMoving(!this.moving)
       $('turn').onclick = () => {
-        if (this.path && !this.busy) turn(this.angle)
+        if ((this.path || this.trip?.waiting) && !this.busy) turn(this.angle)
       }
+    }
+    beginWalk(stops, position, kind) {
+      this.cancel()
+      this.trip = { stops, index: 0, position, waiting: true, kind }
+      this.atDoor()
+    }
+    // On a featured walk each approach is a real pause, including after
+    // reading or taking a drone up. Another leg needs a new tap or V.
+    atDoor() {
+      const trip = this.trip
+      this.cancel(true)
+      const { stops, index } = trip
+      if (index === stops.length) {
+        this.cancel()
+        TourUI.toast('回到' + stops[0].name + '　·　步行一圈完成')
+        return
+      }
+      const { room, name, hint } = stops[index],
+        { $ } = TourUI
+      trip.waiting = true
+      this.panel.hidden = false
+      $('destination').textContent = name
+      $('remaining').textContent = index + 1 + '/' + stops.length + ' · ' + hint
+      $('turn').title = '面向' + name + (room ? '。点门或按 I 进楼' : '。' + hint)
+      const next = stops[(index + 1) % stops.length]
+      $('stroll').title = '沿路走到' + next.name + ' (V)'
+      this.setMoving(false)
+    }
+    nextDoor() {
+      const trip = this.trip
+      if (!trip?.waiting || this.busy) return
+      const { stops, position } = trip
+      trip.waiting = false
+      const stop = stops[++trip.index % stops.length]
+      const [, , x, z] = stop.point
+      this.start(position().clone(), this.f.nearest(x, z), stop.name, true, stop.point)
+    }
+    pauseVisit(place) {
+      if (!this.trip) return this.cancel()
+      const { index, stops, waiting } = this.trip
+      if (!waiting && stops[index % stops.length].id === place[0]) this.atDoor()
+      else if (waiting && stops[index + 1]?.id === place[0]) {
+        // Entering the next building on foot counts even if the visitor
+        // never switched on automatic walking at the preceding viewpoint.
+        this.trip.index++
+        this.atDoor()
+      } else this.setMoving(false)
+    }
+    setMoving(enable) {
+      this.moving = !!(enable && this.path && !this.busy)
+      const b = TourUI.$('stroll')
+      b.setAttribute('aria-pressed', this.moving)
+      const pause = this.trip?.waiting
+      b.textContent = pause
+        ? this.trip.index === this.trip.stops.length - 1
+          ? '回起点'
+          : '下一站'
+        : this.moving
+          ? '停步'
+          : '沿路走'
+      b.disabled = !this.path && !pause
+      this.stuck = 0
+    }
+    // Use the same collision checks and gait as a player. Looking around
+    // temporarily frees the camera. Keyboard or joystick movement takes over.
+    advance(p, stride, dt) {
+      if (!this.moving || !this.path || !stride) return null
+      const route = this.path
+      let q = route[this.next],
+        dist = gap(p, q)
+      while (dist < 0.12 && this.next + 1 < route.length) {
+        q = route[++this.next]
+        dist = gap(p, q)
+      }
+      const x = p.x,
+        z = p.z
+      const k = Math.min(1, stride / Math.max(0.001, dist))
+      this.f.walk(p, (q.x - x) * k, (q.z - z) * k)
+      const moved = Math.hypot(x - p.x, z - p.z)
+      this.stuck = moved < stride * 0.12 ? this.stuck + dt : 0
+      if (this.stuck > 0.47) {
+        this.start(p.clone(), this.goal, this.label, true)
+        return null
+      }
+      let look = q
+      if (dist < 3.7 && this.next + 1 < route.length) {
+        const after = route[this.next + 1],
+          l = gap(q, after)
+        const s = Math.min(1, (3.7 - dist) / Math.max(0.01, l))
+        look = { x: q.x + s * (after.x - q.x), z: q.z + s * (after.z - q.z) }
+      }
+      return Math.atan2(look.x - x, z - look.z)
     }
     clearTrail() {
       if (!this.mesh) return
@@ -233,14 +329,21 @@
       this.mesh.material.dispose()
       this.mesh = null
     }
-    cancel() {
+    cancel(keepTrip = false) {
+      if (this.trip) {
+        TourUI.$('turn').title = this.navTitle
+        TourUI.$('stroll').title = this.strollTitle
+        if (!keepTrip) this.trip = null
+      }
       this.token++
       this.clearTrail()
       this.panel.hidden = true
       this.path = null
       this.busy = false
+      this.setMoving(false)
       this.line = null
       this.goal = null
+      this.landmark = null
     }
     makeTrail() {
       const pts = this.path,
@@ -298,10 +401,14 @@
       this.mesh.frustumCulled = false
       this.world.labels.add(this.mesh)
     }
-    async start(a, b, label) {
+    async start(a, b, label, resume = false, landmark = this.landmark) {
       const { $, toast } = TourUI
-      this.cancel()
-      if (gap(a, b) < 3) {
+      this.cancel(true)
+      // A marked camera position can be close to an obstruction. Stopping
+      // several metres early leaves a railing or tree in front of the view.
+      this.viewpoint = this.f.viewpoints?.has(this.f.index(b.x, b.z))
+      if (gap(a, b) < (this.viewpoint ? 0.75 : 3)) {
+        if (this.trip) return this.atDoor()
         toast('已在' + label + '附近')
         return
       }
@@ -309,6 +416,7 @@
       this.busy = true
       this.goal = b
       this.label = label
+      this.landmark = landmark
       $('destination').textContent = label
       $('remaining').textContent = '寻找步行路线…'
       const id = this.token
@@ -317,6 +425,12 @@
       if (id !== this.token) return
       this.busy = false
       if (!result) {
+        if (this.trip) {
+          this.trip.index--
+          this.atDoor()
+          toast('没找到连续步道，试试换个位置再出发。', 4200)
+          return
+        }
         this.cancel()
         toast('没有找到连续的步道，可在地图中选择“在此步行”。', 4200)
         return
@@ -324,20 +438,45 @@
       this.path = result
       this.next = 1
       this.makeTrail()
+      this.setMoving(resume)
       this.follow(a, 0)
     }
     follow(p, yaw) {
+      if (this.trip?.waiting) {
+        const { stops, index } = this.trip,
+          { point } = stops[index]
+        this.angle = Math.atan2(point[4] - p.x, p.z - point[5])
+        this.compass.style.transform = 'rotate(' + (this.angle - yaw) + 'rad)'
+        return
+      }
       if (!this.path) return
       const { $, toast } = TourUI
-      if (gap(this.goal, p) < 2.8) {
-        toast('到达　' + this.label)
-        this.cancel()
-        return
+      const radius = this.viewpoint ? (this.moving ? 0.13 : 0.75) : 2.8
+      if (gap(this.goal, p) < radius) {
+        // Manual walkers keep their view. Only assisted walks finish facing
+        // the landmark, and always yield to input.
+        const destination = this.moving ? this.landmark : null
+        if (this.trip) {
+          const { index, stops } = this.trip
+          if (index < stops.length)
+            toast(
+              '到达' +
+                this.label +
+                '　·　' +
+                (stops[index].room ? '点门或按 I 进楼' : stops[index].hint),
+            )
+          this.atDoor()
+        } else {
+          toast('到达　' + this.label)
+          this.cancel()
+        }
+        return destination
       }
       const route = this.path,
         n = route.length
       // Advance when near a turn. Walkers may cut across lawns or turn back.
       while (
+        !this.moving &&
         this.next + 1 < n &&
         gap(route[this.next], p) < 1.57 &&
         this.graph.link(p.x, p.z, route[this.next + 1].x, route[this.next + 1].z)
@@ -361,14 +500,19 @@
           win = j
         }
       }
-      if (best > 5.5 || Math.abs(win - this.next) > 1) {
+      if (!this.moving && (best > 5.5 || Math.abs(win - this.next) > 1)) {
         this.start(p.clone(), this.goal, this.label)
         return
       }
       const q = route[this.next]
       this.angle = Math.atan2(q.x - p.x, p.z - q.z)
       this.compass.style.transform = 'rotate(' + (this.angle - yaw) + 'rad)'
-      $('remaining').textContent = '还需 ' + Math.ceil(q.left + gap(q, p)) + ' m'
+      const progress = this.trip
+        ? this.trip.index === this.trip.stops.length
+          ? '回程 · '
+          : this.trip.index + 1 + '/' + this.trip.stops.length + ' · '
+        : '还需 '
+      $('remaining').textContent = progress + Math.ceil(q.left + gap(q, p)) + ' m'
       const start = this.starts[this.next - 1]
       this.mesh.geometry.setDrawRange(start, this.mesh.geometry.index.count - start)
     }

@@ -191,7 +191,7 @@
     panel.hidden = true
     panel.setAttribute('aria-label', '控制过山车')
     panel.innerHTML =
-      '<div class="drive-line"><b>行驶速度</b><button id="dismiss-drive" aria-label="收起速度设置">' +
+      '<div class="drive-line"><b>行驶速度</b><button id="drive-route" aria-label="选择过山车线路" aria-haspopup="dialog"></button><button id="dismiss-drive" aria-label="收起速度设置">' +
       icon('close') +
       '</button></div>' +
       '<div class="drive-switch"><button id="natural">随坡变速</button><button id="constant">固定时速</button></div>' +
@@ -215,7 +215,14 @@
     $('repeat').onclick = () => {
       repeatPref.value = state.repeat ? 0 : 1
       repeatPref.dispatchEvent(new Event('input', { bubbles: true }))
-      toast(state.repeat ? '循环行驶　·　到起点后继续下一圈' : '单圈行驶　·　回到起点后停车', 1600)
+      toast(
+        state.repeat
+          ? CampusLine.enabled()
+            ? '跨校区循环　·　下一校区 ' + CampusLine.next
+            : '循环行驶　·　到起点后继续下一圈'
+          : '单圈行驶　·　回到起点后停车',
+        1600,
+      )
     }
     $('hop').onclick = () => {
       hide()

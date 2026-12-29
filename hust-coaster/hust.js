@@ -26,7 +26,14 @@ window.loadCampus = async (world, site, report) => {
   await pause()
   const geo = await decode(data.campus)
   data.campus = data.paths = data.route = ''
+  const skin = Campus.skinHust(path),
+    omit = Campus.homesFilter(data.grounds)
+  const land = Campus.readLand(g, field)
   unpackHust(geo, (pos, ink, ix, water) => {
+    if (!water) {
+      omit(pos, ink, ix)
+      skin(pos, ink, ix)
+    }
     const geom = new T.BufferGeometry()
     geom.setAttribute('position', new T.BufferAttribute(pos, 3))
     geom.setAttribute('ink', new T.BufferAttribute(ink, 4, true))
@@ -35,12 +42,12 @@ window.loadCampus = async (world, site, report) => {
     world.add(
       geom,
       water ? 'water' : 'solid',
-      water ? 920 : size > 19000 ? 490 : size > 4900 ? 620 : 905,
+      water ? 1450 : ink[3] === 10 ? 1650 : size > 19000 ? 560 : size > 4900 ? 708 : 1036,
     )
   })
   world.sea = -0.28
   Campus.southWalkway(B, field)
-  B.plane(550, -6, -450, 4700, 4300, 0x8aa065, 10)
+  B.plane(550, -6.3, -950, 7600, 6700, 0x749055, 10)
   B.flush()
   report('布置树木和行人', 0.5)
   await pause()
@@ -59,10 +66,19 @@ window.loadCampus = async (world, site, report) => {
                 ? 2
                 : 0
               : [1, 2, 4, 0, 3, 5, 3, 4, 6, 1][kind] || 0
+    if (
+      Campus.forecourtHust(x, -z) ||
+      field.at(x, -z) === 136 ||
+      field.at(x, -z) === 3 ||
+      field.at(x, -z) === 155
+    )
+      continue
     grove.add(x, -z, h, t, y, true, false)
   }
+  report('铺设喻家山步道与东西区街景', 0.61)
+  const people = await Campus.districtsHust(B, field, grove, data.grounds, land)
   grove.draw()
-  const actors = [],
+  const actors = people,
     seen = new Set()
   for (let k = 0; k < actor.length; k += 5) {
     const [x, z, y, angle, kind] = actor.subarray(k, k + 5)

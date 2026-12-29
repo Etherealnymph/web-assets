@@ -21,13 +21,48 @@
         // coarse terrain below the fine outdoor model all the way to its edge.
         const east = u * cos + v * sin,
           south = v * cos - u * sin
-        const edge = world.site?.zh
-          ? Math.max(-east - 475, east - 515, -south - 660, south - 360)
-          : Math.max(-east - 1330, east - 1480, -south - 1890, south - 960)
-        const skirt = clamp(edge / (world.site?.zh ? 250 : 440), 0, 1)
+        const ext = world.site?.horizon
+        const edge = ext
+          ? Math.max(ext[0] - east, east - ext[2], ext[1] - south, south - ext[3])
+          : world.site?.zh
+            ? Math.max(-east - 475, east - 515, -south - 660, south - 360)
+            : Math.max(-east - 1330, east - 1480, -south - 1890, south - 960)
+        const skirt = clamp(edge / (ext?.[4] ?? (world.site?.zh ? 250 : 440)), 0, 1)
         p.push(east, mix(-6, level[k], skirt * skirt * (3 - 2 * skirt)), south)
         if (i && j) ix.push(k - cols - 1, k - 1, k, k, k - cols, k - cols - 1)
       }
+    // Interpolate the actual two triangles of each DEM cell. The west edge
+    // of Yuquan is both visible and reachable by drone, unlike the skyline.
+    if (world.site?.key === 'y' && world.site.horizon) {
+      const ext = world.site.horizon
+      const cell = (axis, q) => {
+        let lo = 0,
+          hi = axis.length - 1
+        while (hi - lo > 1) {
+          const mid = (lo + hi) >>> 1
+          if (q < axis[mid]) hi = mid
+          else lo = mid
+        }
+        return lo
+      }
+      world.groundReliefAt = (east, south) => {
+        const u = east * cos - south * sin + offset[0],
+          v = east * sin + south * cos + offset[1]
+        if (east > ext[0] + 40 && east < ext[2] - 40 && south > ext[1] + 40 && south < ext[3] - 40)
+          return -0.185
+        const i = cell(x, u),
+          j = cell(z, v),
+          n = (j * cols + i) * 3 + 1
+        const a = clamp((u - x[i]) / (x[i + 1] - x[i]), 0, 1),
+          b = clamp((v - z[j]) / (z[j + 1] - z[j]), 0, 1)
+        return Math.max(
+          -0.185,
+          (1 - Math.max(a, b)) * p[n] +
+            Math.min(a, b) * p[n + cols * 3 + 3] +
+            (a < b ? (b - a) * p[n + cols * 3] : (a - b) * p[n + 3]),
+        )
+      }
+    }
     const g = new T.BufferGeometry()
     g.setAttribute('position', new T.Float32BufferAttribute(p, 3))
     g.setIndex(ix)
@@ -38,6 +73,8 @@
         grit: world.u.grit,
         weather: world.u.weather,
         lightPhase: world.u.lightPhase,
+        seasons: world.u.seasons,
+        dawn: world.u.dawn,
       },
       side: T.DoubleSide,
       vertexShader: `
@@ -53,7 +90,7 @@
       fragmentShader: `
  uniform vec3 sun;
  uniform sampler2D grit;
- uniform vec4 weather;uniform vec2 lightPhase;
+ uniform vec4 weather;uniform vec2 lightPhase;uniform vec4 seasons;uniform float dawn;
  varying vec3 land;varying vec3 n;
  void main(){
  vec3 ray=land-cameraPosition;
@@ -61,19 +98,28 @@
  float n1=texture2D(grit,land.xz*.000086).r;
  float n2=texture2D(grit,land.xz*.00081).r;
  vec3 woods=mix(vec3(.12,.26,.24),vec3(.375,.47,.31),n1*.54+n2*.24);
+ woods*=vec3(1.)+seasons.x*vec3(.21,.23,.06)+seasons.y*vec3(-.11,.067,-.089)+seasons.w*vec3(.52,.082,.214);
  vec3 col=woods*(.73+max(dot(sun,normalize(n)),0.)*.44);
  col=mix(col,vec3(.52,.63,.72),smoothstep(420.,2400.,land.y));
  float a=pow(max(0.,dot(normalize(ray),sun)),4.);
  float distanceFog=1.-exp(-pow(dist*.0004,.86));
  vec3 sky=mix(vec3(.802,.864,.913),vec3(.994,.92,.805),.82*a);
  col=mix(col,mix(vec3(.464,.654,.789),sky,.84),mix(.22,.927,distanceFog));
- float ridge=smoothstep(.003,.038,(land.y-14.)/max(100.,dist));
+ // A low mountainside under the drone is still foreground. Apply the
+ // pale horizon only beyond the nearby forest, never to the foot of a hill.
+ float local=1.-smoothstep(345.,1340.,dist);
+ float canopy=texture2D(grit,land.xz*.0066).r;
+ vec3 edgeColor=mix(vec3(.49,.56,.31),woods,smoothstep(-1.,12.,land.y));
+ edgeColor*=.86+.18*canopy+.18*max(0.,dot(sun,normalize(n)));
+ col=mix(col,edgeColor,local*.88);
+ float ridge=max(local,smoothstep(.003,.038,(land.y-14.)/max(100.,dist)));
  vec3 horizon=mix(vec3(.733,.82,.884),vec3(.995,.918,.793),.76*a);
  col=mix(col,horizon,(1.-ridge)*.936);
  col=mix(col,sky,smoothstep(2400.,64000.,dist)*.39);
  col=mix(col,vec3(.701,.761,.803),weather.x*.62);
  col=mix(col,vec3(.845,.855,.85),weather.y);
- col=mix(col,mix(vec3(.384,.293,.388),vec3(1.,.643,.478),.53+a*.28),lightPhase.x);
+ col=mix(col,mix(vec3(.648,.682,.81),vec3(.999,.803,.638),a),dawn*.72);
+ col=mix(col,mix(vec3(.384,.293,.388),vec3(1.,.643,.478),.53+a*.28),lightPhase.x*(1.-.74*weather.x));
  col=mix(col,vec3(.075,.126,.204),lightPhase.y);
  gl_FragColor=vec4(col,1.);
  }`,

@@ -1,0 +1,95 @@
+/* Mobile and keyboard response unit in teaching building 7. */
+#response-pad {
+  width: min(29.5rem, 95vw);
+}
+#response-pad .response-body {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1.2rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#response-pad .response-body h3 {
+  font-size: 1.14rem;
+  line-height: 1.58;
+  margin: 0;
+}
+#response-pad [role='group'] {
+  display: grid;
+  gap: 0.5rem;
+}
+#response-pad .response-body button {
+  border: 1px solid var(--line);
+  border-radius: 0.88rem;
+  padding: 0.55rem 0.82rem;
+  font: inherit;
+  min-height: 3rem;
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  justify-content: flex-start;
+  color: var(--text);
+  background: var(--tint);
+}
+#response-pad kbd {
+  display: grid;
+  width: 1.78rem;
+  height: 1.78rem;
+  place-items: center;
+  font: 600 0.95rem system-ui;
+  background: var(--paper);
+  color: var(--accent);
+  border-radius: 0.54rem;
+  border: 1px solid var(--line);
+}
+#response-pad .response-body [aria-pressed='true'] {
+  background: #893521;
+  color: white;
+}
+#response-pad[data-feedback='yes'] [aria-pressed='true'] {
+  background: #106551;
+}
+#response-pad p {
+  font-size: 0.93rem;
+  line-height: 1.52;
+  min-height: 3em;
+  color: var(--dim);
+}
+#response-pad .response-actions {
+  display: grid;
+  gap: 0.63rem;
+  grid-template-columns: 1.12fr 1fr;
+}
+#response-pad .response-actions button {
+  padding: 0.4rem 0.48rem;
+  justify-content: center;
+  font-size: 0.96rem;
+}
+#response-pad .response-actions [data-more] {
+  font-weight: 700;
+  color: var(--accent-fg);
+  background: var(--accent);
+}
+@media (max-height: 525px) and (min-width: 544px) {
+  #response-pad {
+    width: min(41.25rem, 96vw);
+    max-height: 98dvh;
+  }
+  #response-pad .response-body {
+    grid-template-columns: 1fr 1.02fr;
+    grid-template-rows: auto 1fr auto;
+    gap: 0.5rem 1rem;
+    padding: 0.68rem 1rem;
+  }
+  #response-pad .response-body h3 {
+    font-size: 1rem;
+  }
+  #response-pad [role='group'] {
+    grid-row: 1 / 4;
+    grid-column: 2;
+    align-self: stretch;
+  }
+  #response-pad .response-actions button {
+    font-size: 0.88rem;
+  }
+}

@@ -29,7 +29,7 @@ class Runtime(HTMLParser):
             tag == "script"
             and src
             and Path(src).name
-            not in {"release.js", "dashboard.js", "map.js", "journey.js"}
+            not in {"release.js", "dashboard.js", "lines.js", "map.js", "journey.js"}
         ):
             self.files.append(src)
 
@@ -197,9 +197,7 @@ def export(args):
                 "--disable-background-timer-throttling",
             ],
         )
-        p = b.new_page(
-            offline=True, viewport={"width": width, "height": width * 9 // 16}
-        )
+        p = b.new_page(offline=True, viewport={"width": width, "height": width * 9 // 16})
         errors = []
         p.on("pageerror", lambda e: errors.append(str(e)))
         p.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
@@ -208,11 +206,7 @@ def export(args):
             "prepareFilm",
             {"width": width, "height": width * 9 // 16, "quality": quality},
         )
-        if (
-            not 0 <= args.start < duration
-            or args.seconds is not None
-            and args.seconds <= 0
-        ):
+        if not 0 <= args.start < duration or args.seconds is not None and args.seconds <= 0:
             raise ValueError("Invalid time range")
         length = min(duration - args.start, args.seconds or duration)
         count = round(length * fps)

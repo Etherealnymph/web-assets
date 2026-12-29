@@ -21,8 +21,14 @@ def jpeg_shape(file):
 
 
 def exercise(b, folder, index, out):
-    key = "qzh"[index]
-    stop = [12, 1, 6][index]
+    key, stop, room, landing = [
+        ("q", 12, "立人楼", 4),
+        ("z", 1, "尚德楼", 2),
+        ("h", 6, "东九楼", 11),
+        ("s", 2, "沙河图书馆", 2),
+        ("p", 23, "西四教学楼", 25),
+        ("y", 4, "玉泉图书馆", 4),
+    ][index]
     r = "?mode=air&stop=" + str(stop) + "&orbit=1"
     ctx, p, errors = open_scene(b, folder, 1440, 810, False, r)
     assert p.evaluate(
@@ -75,10 +81,8 @@ def exercise(b, folder, index, out):
     p.wait_for_selector("[data-ready=true][data-mode=ride]")
     assert p.evaluate("i=>trace.t===site.chapters[i][1]", stop)
     size(1920)
-    visit("?mode=inside&room=" + ["立人楼", "尚德楼", "东九楼"][index], "inside")
-    assert ui("#landmark").text_content() == ["立人楼", "尚德楼", "东九楼"][index]
-    ui("#seat").click()
-    save("seated", (1920, 1080))
+    visit("?mode=inside&room=" + room, "inside")
+    assert ui("#landmark").text_content() == room
     # Leave the desk, cross the corridor and sit in the adjoining reading room.
     p.evaluate("""() => {
         const paint=Campus.Hall.prototype.paint
@@ -88,7 +92,15 @@ def exercise(b, folder, index, out):
         }
     }""")
     ui("#seat").click()
-    p.wait_for_function("trace.hall && trace.hall.pos.z>10")
+    p.wait_for_function("trace.hall?.seated")
+    origin = p.evaluate("trace.hall.seated.toArray()")
+    save("seated", (1920, 1080))
+    ui("#seat").click()
+    # The classroom corridor starts closer to the reading room than a
+    # library does. Standing up must restore the actual entrance position.
+    p.wait_for_function("!trace.hall.seated")
+    assert p.evaluate("trace.hall.pos.toArray()") == origin
+    assert abs(origin[0]) < 0.1 and 9.12 < origin[2] < 11.11, origin
 
     def walk_to(key, condition):
         p.keyboard.down(key)
@@ -98,7 +110,11 @@ def exercise(b, folder, index, out):
             p.keyboard.up(key)
 
     walk_to("w", "trace.hall.pos.z<9.12")
-    walk_to("d", "trace.hall.pos.x>8.27")
+    # Aim through the clear part of the aisle, allowing a few frames for
+    # key-up on a loaded renderer. Check the actual position before entry.
+    walk_to("d", "trace.hall.pos.x>8.07")
+    side = p.evaluate("trace.hall.pos.toArray()")
+    assert 7.75 < side[0] < 9.1 and side[2] > 6.92, side
     walk_to("w", "trace.hall.pos.z<4.56")
     rest = p.evaluate("trace.hall.pos.toArray()")
     p.keyboard.press("e")
@@ -106,16 +122,18 @@ def exercise(b, folder, index, out):
     page = p.evaluate("trace.hall.page")
     p.keyboard.press("l")
     assert p.evaluate("trace.hall.page") == (page + 1) % p.evaluate(
-        "site.chapters.length"
+        "site.chapters.length+(site.places?.length||0)"
     )
     p.mouse.click(563, 386)
     assert p.evaluate("trace.hall.page") == page
     p.mouse.click(903, 387)
     assert p.evaluate("trace.hall.page") == (page + 1) % p.evaluate(
-        "site.chapters.length"
+        "site.chapters.length+(site.places?.length||0)"
     )
     p.keyboard.press("m")
-    assert ui("#spot").text_content() == p.evaluate("site.chapters[trace.hall.page][0]")
+    assert ui("#spot").text_content() == p.evaluate(
+        "site.chapters.concat(site.places||[])[trace.hall.page][0]"
+    )
     p.keyboard.press("Escape")
     ui("#seat").click()
     assert not p.evaluate("trace.hall.seated || trace.hall.reading")
@@ -124,7 +142,7 @@ def exercise(b, folder, index, out):
     p.wait_for_selector("[data-mode=walk]")
     p.keyboard.press("g")
     p.wait_for_selector("[data-mode=ride]")
-    assert p.evaluate("i=>trace.t===site.chapters[i][1]", [4, 2, 11][index])
+    assert p.evaluate("i=>trace.t===site.chapters[i][1]", landing)
     visit("?mode=walk&stop=" + str(stop) + "&weather=5", "walk")
     assert p.evaluate("TourUI.state.weather===5")
     p.keyboard.press("g")

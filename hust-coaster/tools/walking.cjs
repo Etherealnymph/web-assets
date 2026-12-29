@@ -16,12 +16,43 @@ const get = (s) =>
   )
 const u = get('campus'),
   buf = u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength)
+const db = JSON.parse(
+  fs.readFileSync(path.join(dir, 'hust-grounds.js'), 'utf8').split('grounds=')[1].split(';')[0],
+)
 const scale = 1.6,
-  x0 = -640,
-  z0 = -1325,
-  w = 4096,
-  h = 2320,
+  [x0, z0, x2, z2] = db.limits,
+  w = Math.round((x2 - x0) * scale),
+  h = Math.round((z2 - z0) * scale),
   sz = w * h
+// A separate, coarse terrain sampler for out-of-bounds scenery. This never
+// makes the skyline a valid pedestrian or drone landing surface.
+const extra = { x: -1640, z: -2610, k: 1 / 6, w: 810, h: 476 }
+const bank = new Int16Array(extra.w * extra.h)
+bank.fill(-1)
+function projectElevation(a, b, c, d, e, f, g, h, i) {
+  const k = extra.k
+  a = (a - extra.x) * k
+  c = (c - extra.z) * k
+  d = (d - extra.x) * k
+  f = (f - extra.z) * k
+  g = (g - extra.x) * k
+  i = (i - extra.z) * k
+  const det = (d - a) * (i - c) - (g - a) * (f - c)
+  if (Math.abs(det) < 0.00001) return
+  const x0 = Math.max(0, Math.ceil(Math.min(a, d, g))),
+    x1 = Math.min(extra.w - 1, Math.max(a, d, g))
+  const z0 = Math.max(0, Math.ceil(Math.min(c, f, i))),
+    z1 = Math.min(extra.h - 1, Math.max(c, f, i))
+  for (let z = z0; z <= z1; z++)
+    for (let x = x0; x <= x1; x++) {
+      const u = ((x - a) * (i - c) - (z - c) * (g - a)) / det,
+        v = ((z - c) * (d - a) - (x - a) * (f - c)) / det
+      if (u >= -0.0002 && v >= -0.0002 && u + v <= 1.0002) {
+        const n = z * extra.w + x
+        bank[n] = Math.max(bank[n], Math.round((b + (e - b) * u + (h - b) * v) * 16))
+      }
+    }
+}
 // At the two overpasses by East 9 the public footway is on the lower
 // carriageway. Select that actual mesh wherever it is present. The upper deck
 // used to overwrite a 16 m drop between two adjacent walk cells.
@@ -30,19 +61,34 @@ const mask = new Uint8Array(sz),
   top = new Int16Array(sz),
   solid = new Uint8Array(sz)
 top.fill(-32768)
-// Clip to a continuous corridor around the recorded journey.
-const rt = get('route'),
-  cam = new Float32Array(rt.buffer, rt.byteOffset + 12, rt.readUInt32LE(0) * 28)
-const keep = new Uint8Array(sz)
-for (let i = 0; i < cam.length; i += 28 * 10) {
-  const x = (cam[i] - x0) * scale,
-    b = (-cam[i + 1] - z0) * scale,
-    R = scale * 186
-  for (let j = Math.max(0, Math.ceil(b - R)); j <= Math.min(h - 1, Math.floor(b + R)); j++) {
-    const r = Math.sqrt(R * R - (j - b) ** 2)
-    keep.fill(1, j * w + Math.max(0, Math.floor(x - r)), j * w + Math.min(w, Math.ceil(x + r)))
+// Half-open scanline spans are identical for the walk layer, the map and
+// collisions. A collar outside campus gates lets visitors approach from outside.
+function raster(rings, write) {
+  const lines = new Map()
+  for (const r of rings)
+    for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+      const x = (r[i] - x0) * scale,
+        y = (r[i + 1] - z0) * scale
+      const u = (r[j] - x0) * scale,
+        v = (r[j + 1] - z0) * scale
+      for (
+        let k = Math.max(0, Math.ceil(Math.min(y, v) - 0.5));
+        k < h && k + 0.5 < Math.max(y, v);
+        k++
+      ) {
+        if (!lines.has(k)) lines.set(k, [])
+        lines
+          .get(k)
+          .push(Math.max(0, Math.min(w, Math.ceil(x + ((k + 0.5 - y) * (u - x)) / (v - y) - 0.5))))
+      }
+    }
+  for (const [k, edges] of lines) {
+    edges.sort((a, b) => a - b)
+    for (let i = 1; i < edges.length; i += 2) write(k * w + edges[i - 1], k * w + edges[i])
   }
 }
+const keep = new Uint8Array(sz)
+for (const poly of db.land) raster(poly, (a, b) => keep.fill(1, a, b))
 function pass(walls) {
   unpack(buf, (p, a, ix, water) => {
     for (let k = 0; k < ix.length; k += 3) {
@@ -61,7 +107,7 @@ function pass(walls) {
         cy = p[ic + 1]
       const hi = Math.max(ay, by, cy),
         lo = Math.min(ay, by, cy)
-      if (hi < -12 || lo > 82) continue
+      if (hi < -12 || lo > 130) continue
       const ux = bx - ax,
         uz = bz - az,
         vx = cx - ax,
@@ -106,12 +152,28 @@ function pass(walls) {
         edge(cx, cz, ax, az)
         continue
       }
-      const road = (tag >= 12 && tag <= 19) || [24, 66, 67, 71, 73, 78, 79, 86].includes(tag)
+      if (tag === 10)
+        projectElevation(p[ia], ay, p[ia + 2], p[ib], by, p[ib + 2], p[ic], cy, p[ic + 2])
+      // East 9 has a 2.26 m plinth. The stone stair treads, ramp and upper
+      // square are actual walking surfaces, unlike the overhead links. Without
+      // the upper faces the navigator sees the underside of a closed box.
+      const terrace =
+        (tag === 17 || tag === 18 || tag === 92 || tag === 66) &&
+        p[ia] >= 1132 &&
+        p[ia] <= 1310 &&
+        p[ia + 2] > -820 &&
+        p[ia + 2] < -643 &&
+        hi >= 0.06 &&
+        hi <= 2.31 &&
+        Math.abs(det) > 0.08
+      const road =
+        terrace || (tag >= 12 && tag <= 19) || [24, 66, 67, 71, 73, 78, 79, 86].includes(tag)
       if (!(water || road || tag === 10 || tag === 11 || tag === 3) || Math.abs(det) < 0.004)
         continue
       if (
         !water &&
         lo > 1.7 &&
+        !terrace &&
         tag !== 10 &&
         tag !== 11 &&
         tag !== 12 &&
@@ -156,16 +218,82 @@ for (let j = 0; j < sz; j++)
     top[j] = belowDeck[j]
   }
 pass(true)
+// The east library is an amenity outline and was absent from the building layer.
+for (const r of [...db.shapes, ...db.homes.map((a) => a[2]), ...db.lots.map((a) => a[2])])
+  raster([r], (a, b) => solid.fill(1, a, b))
+// An athletic surface is still a walkable area. Trees may never grow on it.
+for (const r of db.pitches)
+  raster([r], (a, b) => {
+    for (let i = a; i < b; i++) if (mask[i] >= 22) mask[i] = 155
+  })
+// The original camera sequence never visited the ridge or west campus. Drape
+// the public trails on the same triangle heights as the player's footsteps.
+for (const [width, r] of db.trails) {
+  for (let i = 2; i < r.length; i += 2) {
+    const x = (r[i - 2] - x0) * scale,
+      y = (r[i - 1] - z0) * scale
+    const dx = (r[i] - r[i - 2]) * scale,
+      dy = (r[i + 1] - r[i - 1]) * scale
+    const count = Math.ceil(Math.hypot(dx, dy) * 1.5),
+      radius = (width * scale) / 2
+    for (let j = 0; j <= count; j++) {
+      const cx = x + (dx * j) / count,
+        cy = y + (dy * j) / count
+      for (let a = Math.floor(cx - radius); a <= cx + radius; a++)
+        for (let b = Math.floor(cy - radius); b <= cy + radius; b++) {
+          const t = b * w + a
+          if (
+            mask[t] === 32 &&
+            !solid[t] &&
+            (a + 0.5 - cx) ** 2 + (b + 0.5 - cy) ** 2 <= radius ** 2
+          )
+            mask[t] = 136
+        }
+    }
+  }
+}
 let count = 0
 for (let i = 0; i < sz; i++) {
-  if (solid[i]) mask[i] = 3
+  if (solid[i] && keep[i]) mask[i] = 3
   if (mask[i] >= 20) count++
-  else top[i] = 0
+  if (!mask[i] || top[i] === -32768) top[i] = 0
+}
+// Some meshes contain internal floors, sealed service wells or the underside
+// of decks. Do not drop anyone there. This mask applies to initial placement
+// only. It never blocks the walker or modifies the original ground geometry.
+function enclosedLandings() {
+  const linked = new Uint8Array(sz)
+  const queue = new Int32Array(count)
+  const steps = [1, -1, w, -w]
+  let read = 0,
+    write = 0
+  const start = Math.floor((7 - x0) * scale) + w * Math.floor((-62 - z0) * scale)
+  if (mask[start] < 22) throw Error('South axis seed is outside the walk layer')
+  queue[write++] = start
+  linked[start] = 1
+  while (read < write) {
+    const a = queue[read++]
+    for (const step of steps) {
+      const b = a + step
+      if (b < 0 || b >= sz || linked[b] || mask[b] < 22 || Math.abs(top[b] - top[a]) > 8) continue
+      if ((step === 1 && b % w === 0) || (step === -1 && a % w === 0)) continue
+      linked[b] = 1
+      queue[write++] = b
+    }
+  }
+  if (write < count * 0.94) throw Error('Too few places connected to the south axis')
+  const excluded = Buffer.alloc(Math.ceil(sz / 8))
+  for (let i = 0; i < sz; i++) if (mask[i] >= 22 && !linked[i]) excluded[i >> 3] |= 1 << (i & 7)
+  console.log('public terrain', write, 'enclosed', count - write)
+  return excluded
 }
 const out = Buffer.concat([
   Buffer.from(new Float32Array([x0, z0, x0 + w / scale, z0 + h / scale, scale, w, h, sz]).buffer),
   Buffer.from(mask),
   Buffer.from(top.buffer),
+  Buffer.from(new Float32Array([extra.x, extra.z, extra.k, extra.w, extra.h]).buffer),
+  Buffer.from(bank.buffer),
+  enclosedLandings(),
 ])
 const zip = z.gzipSync(out, { level: 9 }).toString('base64')
 fs.writeFileSync(

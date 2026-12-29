@@ -7,7 +7,7 @@ window.site = {
   "area": "清水河校区",
   "en": "QINGSHUIHE",
   "number": "01",
-  "date": "2026-12-27",
+  "date": "2026-12-28",
   "duration": 313.25,
   "range": [
     -666,
@@ -31,7 +31,7 @@ window.site = {
     "../campus-ride/landmarks",
     "chengdu"
   ],
-  "note": "清水河 26 站环线开到北部宿舍区和西南角。可以预约下车、切换七种天气、步行、进楼和航拍。",
+  "note": "26 站清水河环线可与沙河校区联游，新增独立的清晨、白天、黄昏、夜晚和四季选择，步行指路可沿路走。",
   "chapters": [
     [
       "清水河南门",

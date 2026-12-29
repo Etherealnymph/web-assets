@@ -1,9 +1,22 @@
 /* A plan and a moving compass from the same topography used for walking. */
-window.campusMap = ({ site, field, path, current, walk, ride, launch, air, visit, guide }) => {
+window.campusMap = ({
+  site,
+  field,
+  path,
+  current,
+  walk,
+  ride,
+  launch,
+  air,
+  visit,
+  guide,
+  startTrail,
+}) => {
   const { canvas, clamp, TAU } = Campus
   const { $, icon, clock, atlas, closeButton } = TourUI
   const [left, north, right, south] = site.range,
-    chapters = site.chapters
+    chapters = site.chapters.concat(site.places || []),
+    isWalk = (i) => i >= site.chapters.length
   let centerX, centerZ, scale, zoom, selected, point, base, chosen, mode
   let width,
     height,
@@ -77,7 +90,9 @@ window.campusMap = ({ site, field, path, current, walk, ride, launch, air, visit
     ctx.strokeStyle = '#ffe1a1'
     ctx.lineWidth = 2.4 / s
     ctx.stroke(route)
-    guide.draw(ctx, s)
+    if (ctx === c && trips?.active()) trips.paint(ctx, s)
+    else if (air.tour?.active) air.tour.draw(ctx, s)
+    else guide.draw(ctx, s)
     ctx.setTransform(dx, 0, 0, dx, 0, 0)
   }
   function marker(ctx, x, z, yaw, r) {
@@ -117,13 +132,37 @@ window.campusMap = ({ site, field, path, current, walk, ride, launch, air, visit
     mini.stroke()
   }
   const rooms = Campus.rooms(site)
+  // Count the building once in the directory. A second entrance can still
+  // be visited from its own map marker and should return to that landing.
+  const entrances = site.entryOptions || rooms
   const roomAt = (i) => rooms.find((r) => r[0] === i)
+  const directory = !!site.rooms
+  let filter = 'all',
+    results = null
+  // The directory is only installed for maps with per-building destinations.
+  const { types, sampleQuery, samples, keywords: wordsFor } = window.CampusBuildings || {}
+  const keywords = directory ? chapters.map(([name], i) => wordsFor(site, name, roomAt(i))) : []
+  const selectedSamples = new Map()
+  const options = directory ? chapters.map((_, i) => samples(site.key, roomAt(i))) : []
+  const filterbar = directory
+    ? '<nav id="space-types" aria-label="按建筑类型筛选">' +
+      Object.entries(types)
+        .map(
+          ([k, v]) =>
+            '<button data-type="' + k + '" aria-pressed="' + (k === 'all') + '">' + v + '</button>',
+        )
+        .join('') +
+      '</nav><p id="no-results" role="status" hidden>未找到相符的地点</p>'
+    : ''
   const mm = icon('walk'),
     tt = icon('ride')
   atlas.innerHTML =
     '<div class="cap"><h2 id="map-title">校园地图</h2><small>' +
     site.campus +
     '</small>' +
+    (directory
+      ? '<input id="place-query" type="search" autocomplete="off" enterkeyhint="search" aria-label="搜索校内地点或楼名" placeholder="搜索地点或楼名">'
+      : '') +
     closeButton +
     '</div>' +
     '<div class="mapbody"><div class="chart"><canvas id="plan" tabindex="0" aria-label="校园游览图，拖动平移，滚轮缩放，也可以在地标列表选点"></canvas>' +
@@ -134,7 +173,9 @@ window.campusMap = ({ site, field, path, current, walk, ride, launch, air, visit
     '<button id="locate" title="定位至当前位置">' +
     icon('pin') +
     ' 当前位置</button></div>' +
-    '<div class="side"><div id="chapter-list" aria-label="游览地标">' +
+    '<div class="side">' +
+    filterbar +
+    '<div id="chapter-list" aria-label="游览地标">' +
     chapters
       .map(
         ([name, t], i) =>
@@ -145,15 +186,15 @@ window.campusMap = ({ site, field, path, current, walk, ride, launch, air, visit
           '</span><b>' +
           name +
           '</b>' +
-          (roomAt(i)
-            ? '<span class="indoor-tag" title="可进入教学楼">' + icon('door') + '</span>'
+          (entrances.some((r) => r[0] === i)
+            ? '<span class="indoor-tag" title="可进入楼内">' + icon('door') + '</span>'
             : '') +
           '<time>' +
-          clock(t) +
+          (isWalk(i) ? '步行' : clock(t)) +
           '</time></button>',
       )
       .join('') +
-    '</div><div id="selection"><b id="spot"></b><p id="desc"></p><nav id="visits" aria-label="进入教学楼" hidden></nav><div><button class="primary" id="toWalk">' +
+    '</div><div id="selection"><b id="spot"></b><p id="desc"></p><nav id="visits" aria-label="室内参观" hidden></nav><div><button class="primary" id="toWalk">' +
     mm +
     '在此步行</button><button id="toAir" title="从所选地标上空查看" hidden>空中查看</button><button id="route" title="从当前位置步行前往" hidden>' +
     icon('guide') +
@@ -162,6 +203,112 @@ window.campusMap = ({ site, field, path, current, walk, ride, launch, air, visit
     '从这里乘车</button></div></div></div></div>'
   const plan = $('plan'),
     c = plan.getContext('2d')
+  if (directory) {
+    atlas.classList.add('with-buildings')
+    const input = $('place-query')
+    // Let M toggle the dialog. Do not summon a phone keyboard until the user taps search.
+    atlas.querySelector('.cap button')?.setAttribute('autofocus', '')
+    const buttons = [...atlas.querySelectorAll('[data-type]')]
+    const choices = [...atlas.querySelectorAll('[data-chapter]')]
+    function applyFilter(k, resetting = false) {
+      filter = k
+      buttons.forEach((b) => b.setAttribute('aria-pressed', b.dataset.type === k))
+      const query = sampleQuery(input.value)
+      selectedSamples.clear()
+      results = query.terms.length || query.active || k !== 'all' ? new Set() : null
+      choices.forEach((b, i) => {
+        const match = query.active ? options[i].find(query.matches) : null
+        const pass =
+          (k === 'all' || roomAt(i)?.[5] === k) &&
+          (!query.active || !!match) &&
+          query.terms.every(
+            (term) => keywords[i].includes(term) || (query.active && site.area.startsWith(term)),
+          )
+        if (pass && match) selectedSamples.set(i, match)
+        b.hidden = !pass
+        const room = roomAt(i)
+        const label = room && results ? room[1] : chapters[i][0]
+        const heading = b.querySelector('b')
+        if (heading.textContent !== label) heading.textContent = label
+        b.title = room && room[1] !== chapters[i][0] ? chapters[i][0] + ' · ' + room[1] : label
+        if (pass) results?.add(i)
+      })
+      $('no-results').hidden = results?.size !== 0
+      $('chapter-list').hidden = $('selection').hidden = results?.size === 0
+      if (resetting) return
+      reset()
+      if (results?.size && !results.has(selected)) select(results.values().next().value)
+      else if (!results && selected < 0) select(current().index)
+      else if (selected >= 0) select(selected)
+      else draw()
+    }
+    for (const b of buttons)
+      b.onclick = () => {
+        if (filter !== b.dataset.type) input.value = ''
+        applyFilter(b.dataset.type)
+      }
+    input.oninput = () => applyFilter(filter)
+    input.onkeydown = (ev) => {
+      ev.stopPropagation()
+      if (ev.key === 'Escape' && input.value) {
+        ev.preventDefault()
+        input.value = ''
+        applyFilter(filter)
+      } else if (ev.key === 'Enter' && results?.size) {
+        ev.preventDefault()
+        const i = results.has(selected) ? selected : results.values().next().value
+        select(i)
+        choices[i].focus({ preventScroll: true })
+      }
+    }
+    atlas.addEventListener('close', () => {
+      if (atlas.open) return
+      input.value = ''
+      applyFilter('all', true)
+    })
+  }
+  // The preview shares this map's projection and pointer handling. It
+  // keeps its selection separate so the visitor can return to a search.
+  const trips = directory
+    ? Campus.installTrails?.({
+        site,
+        guide,
+        current,
+        startTrail,
+        draw,
+        field,
+        air,
+        focus(x, z) {
+          const [a, b] = coords(x, z)
+          if (a < 66 || a > width - 22 || b < 21 || b > height - 21) {
+            centerX = x
+            centerZ = z
+          }
+        },
+        fit(points) {
+          if (!points) {
+            reset()
+            draw()
+            return
+          }
+          const u = points.map((p) => p.x),
+            v = points.map((p) => p.z)
+          const x = Math.min(...u),
+            z = Math.min(...v),
+            r = Math.max(...u),
+            b = Math.max(...v)
+          const w = plan.clientWidth,
+            h = plan.clientHeight
+          const unit = Math.min((w - 44) / (right - left), (h - 44) / (south - north))
+          const margin = h < 270 ? 57 : 92
+          const size = Math.min((w - 113) / Math.max(1, r - x), (h - margin) / Math.max(1, b - z))
+          zoom = clamp(size / Math.max(0.001, unit), 0.95, 12)
+          const factor = Math.max(0.001, zoom * unit)
+          centerX = (x + r) / 2 - 21 / factor
+          centerZ = (z + b) / 2 + 5 / factor
+        },
+      })
+    : null
   function reset() {
     centerX = (left + right) / 2
     centerZ = (north + south) / 2
@@ -199,16 +346,46 @@ window.campusMap = ({ site, field, path, current, walk, ride, launch, air, visit
     terrain(c, centerX, centerZ, width, height, scale, px)
     const data = current()
     const dots = []
+    const preview = trips?.active()
     // Move captions away from one another without moving the actual walking targets.
-    const rad = height < 320 ? 10 : 12
+    const compact = height < 320 || width < 350
+    const rad = preview ? (compact ? 12 : 14) : height < 320 ? 10 : 12
+    // A pin needs room for a finger, even next to the attribution and the
+    // locator button. Only displace the label, never its actual waypoint.
+    const rect = plan.getBoundingClientRect()
+    const pad = rad + 3
+    const controls = [$('zoom'), $('locate'), atlas.querySelector('.chart .credit')]
+      .map((el) => el.getBoundingClientRect())
+      .filter((box) => box.width && box.height)
+      .map((box) => [
+        box.left - rect.left - pad,
+        box.top - rect.top - pad,
+        box.right - rect.left + pad,
+        box.bottom - rect.top + pad,
+      ])
+    const gap = preview ? (compact ? 30 : 36) : 2 * rad + 2
+    function occupied(u, v) {
+      return (
+        controls.some(([l, t, r, b]) => u >= l && u <= r && v >= t && v <= b) ||
+        dots.some(([x, y]) => (x - u) ** 2 + (y - v) ** 2 < gap ** 2)
+      )
+    }
     for (let i = 0; i < chapters.length; i++) {
+      if (preview) {
+        if (trips.order(i) < 0) continue
+      } else {
+        if (results && !results.has(i)) continue
+        if (i !== selected && !results && i >= site.overview && zoom < 2.35) continue
+      }
       const [, t, x, z] = chapters[i],
         a = coords(x, z),
         p = path.get(t).p,
         b = coords(p.x, p.z)
+      if (directory && (a[0] < -19 || a[0] > width + 19 || a[1] < -19 || a[1] > height + 19))
+        continue
       let u = a[0],
         v = a[1]
-      if (selected === i) {
+      if (!preview && selected === i && !isWalk(i)) {
         c.beginPath()
         c.moveTo(...a)
         c.lineTo(...b)
@@ -224,14 +401,14 @@ window.campusMap = ({ site, field, path, current, walk, ride, launch, air, visit
         c.strokeStyle = 'white'
         c.stroke()
       }
-      for (
-        let j = 0;
-        j < 144 && dots.some(([x, y]) => (x - u) ** 2 + (y - v) ** 2 < (2 * rad + 2) ** 2);
-        j++
-      ) {
-        const r = 3 * Math.sqrt(j) * 1.87
-        u = a[0] + Math.cos(j * 2.4) * r
-        v = a[1] + Math.sin(j * 2.4) * r
+      if (directory && u >= 0 && u <= width && v >= 0 && v <= height) {
+        u = clamp(u, pad, width - pad)
+        v = clamp(v, pad, height - pad)
+      }
+      for (let j = 1; j <= (preview ? 512 : 180) && occupied(u, v); j++) {
+        const r = 5.6 * Math.sqrt(j)
+        u = clamp(a[0] + Math.cos(j * 2.4) * r, pad, width - pad)
+        v = clamp(a[1] + Math.sin(j * 2.4) * r, pad, height - pad)
       }
       dots.push([u, v, i])
       c.strokeStyle = '#313d40'
@@ -244,10 +421,10 @@ window.campusMap = ({ site, field, path, current, walk, ride, launch, air, visit
     points = dots
     const [x, y] = coords(data.p.x, data.p.z)
     for (const [u, v, i] of dots) {
-      const on = i === selected
+      const on = i === (preview ? trips.index : selected)
       c.beginPath()
       c.arc(u, v, rad, 0, TAU)
-      c.fillStyle = on ? '#ffe49b' : '#19383d'
+      c.fillStyle = on ? '#ffe49b' : isWalk(i) ? '#11636a' : '#19383d'
       c.fill()
       c.lineWidth = on ? 2.5 : 1.45
       c.strokeStyle = on ? '#692d15' : 'white'
@@ -256,9 +433,9 @@ window.campusMap = ({ site, field, path, current, walk, ride, launch, air, visit
       c.textBaseline = 'middle'
       c.font = 'bold ' + (height < 320 ? '11' : '12') + 'px system-ui'
       c.fillStyle = on ? '#28200b' : 'white'
-      c.fillText(i + 1, u, v)
+      c.fillText(preview ? trips.order(i) + 1 : i + 1, u, v)
     }
-    if (point && selected === -1) {
+    if (!preview && point && selected === -1) {
       const [a, b] = coords(point.x, point.z)
       c.strokeStyle = '#173043'
       c.lineWidth = 4
@@ -284,12 +461,23 @@ window.campusMap = ({ site, field, path, current, walk, ride, launch, air, visit
     for (const el of atlas.querySelectorAll('[data-chapter]')) {
       const active = Number(el.dataset.chapter) === i
       el.setAttribute('aria-pressed', active)
-      if (active && !focus) el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      if (active && !focus && !el.hidden) el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     }
     if (ch) {
-      $('spot').textContent = ch[0]
-      $('desc').textContent = ch[6]
+      const name = results ? roomAt(i)?.[1] || ch[0] : ch[0]
+      $('spot').textContent = name
+      $('desc').textContent =
+        (name !== ch[0] ? ch[0] + ' · ' : isWalk(i) ? '步行景点 · ' : '') +
+        (directory ? CampusBuildings.description(site, roomAt(i), ch[6], !!results) : ch[6])
+      const example = selectedSamples.get(i)
+      if (example?.plan.switchTo)
+        $('desc').textContent =
+          example.label +
+          '示意。' +
+          (example.plan.washroom ? example.plan.washroom + '。' : '') +
+          '进楼后按 V 可以切换房型。'
       chosen = ch[1]
+      if (focus && i >= site.overview && !results) zoom = Math.max(zoom, 2.65)
       if (focus && zoom > 1.05) {
         centerX = ch[2]
         centerZ = ch[3]
@@ -313,15 +501,22 @@ window.campusMap = ({ site, field, path, current, walk, ride, launch, air, visit
     }
     const openings = $('visits')
     openings.replaceChildren()
-    for (const room of rooms.filter((r) => r[0] === i)) {
-      const b = document.createElement('button')
-      b.innerHTML = icon('door') + '进入' + room[1]
-      b.dataset.place = room[1]
-      b.onclick = () => {
-        atlas.close()
-        visit(room, true)
+    for (const room of entrances.filter((r) => r[0] === i)) {
+      const extra = Campus.readingHalls?.[room[1]]
+      for (const annex of extra ? [false, true] : [false]) {
+        const b = document.createElement('button'),
+          title = annex ? extra.title : room[1]
+        const example = selectedSamples.get(i)
+        const action = example?.plan.switchTo ? example.label : title
+        b.innerHTML = icon('door') + (annex ? extra.level + ' ' : '进入') + action
+        if (action !== title) b.setAttribute('aria-label', title + '，进入' + action)
+        b.dataset.place = title
+        b.onclick = () => {
+          atlas.close()
+          visit(room, true, example?.variant || annex)
+        }
+        openings.append(b)
       }
-      openings.append(b)
     }
     openings.hidden = !openings.children.length
     $('toAir').hidden = TourUI.main.dataset.mode === 'inside'
@@ -330,7 +525,7 @@ window.campusMap = ({ site, field, path, current, walk, ride, launch, air, visit
     $('toRide').hidden = air.active
     const onFoot = TourUI.main.dataset.mode === 'walk'
     $('route').hidden = !onFoot
-    $('toRide').innerHTML = tt + (onFoot ? '乘车' : ch ? '从这里乘车' : '就近乘车')
+    $('toRide').innerHTML = tt + (isWalk(i) || !ch ? '就近乘车' : onFoot ? '乘车' : '从这里乘车')
     draw()
   }
   $('chapter-list').onclick = (e) => {
@@ -342,7 +537,8 @@ window.campusMap = ({ site, field, path, current, walk, ride, launch, air, visit
       p = c ? field.nearest(c[2], c[3]) : point
     atlas.close()
     TourUI.$('notice').hidden = true
-    guide.start(current().p.clone(), p, c ? c[0] : '选定位置')
+    guide.cancel()
+    guide.start(current().p.clone(), p, c ? c[0] : '选定位置', false, c || null)
   }
   $('toWalk').onclick = () => {
     atlas.close()
@@ -358,7 +554,8 @@ window.campusMap = ({ site, field, path, current, walk, ride, launch, air, visit
     ride(chosen)
   }
   $('fit').onclick = () => {
-    reset()
+    if (trips?.active()) trips.reset()
+    else reset()
     draw()
   }
   $('locate').onclick = () => {
@@ -418,7 +615,7 @@ window.campusMap = ({ site, field, path, current, walk, ride, launch, air, visit
   plan.onpointerup = (e) => {
     const a = pointers.get(e.pointerId)
     pointers.delete(e.pointerId)
-    if (mode?.drag || !a) return
+    if (mode?.drag || !a || (!trips?.active() && results?.size === 0)) return
     let hit = -1,
       d = 20
     for (const [x, y, i] of points) {
@@ -427,6 +624,10 @@ window.campusMap = ({ site, field, path, current, walk, ride, launch, air, visit
         hit = i
         d = dist
       }
+    }
+    if (trips?.active()) {
+      if (hit >= 0) trips.pick(hit)
+      return
     }
     if (hit >= 0) {
       select(hit)
@@ -455,6 +656,7 @@ window.campusMap = ({ site, field, path, current, walk, ride, launch, air, visit
     }
     reset()
     atlas.showModal()
+    if (directory) atlas.querySelector('.cap .close')?.focus({ preventScroll: true })
     const info = current()
     select(Number.isInteger(idx) ? idx : info.index)
     draw()

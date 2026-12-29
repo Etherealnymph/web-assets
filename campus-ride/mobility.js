@@ -72,8 +72,9 @@
       this.buff = this.ctx = null
     }
     index(x, z) {
-      const a = Math.floor((x - this.x) * this.k),
-        b = Math.floor((z - this.z) * this.k)
+      // Stabilise exact raster boundaries when a walk segment has been split into many frames.
+      const a = Math.floor((x - this.x) * this.k + 1e-8),
+        b = Math.floor((z - this.z) * this.k + 1e-8)
       return a >= 0 && b >= 0 && a < this.w && b < this.h ? b * this.w + a : -1
     }
     at(x, z) {
@@ -133,6 +134,12 @@
       }
       return false
     }
+    markViewpoint(x, z) {
+      // A lawn can be a better viewing position than a nearby path.
+      // Older packed maps restore the grid without calling the constructor.
+      if (!this.viewpoints) this.viewpoints = new Set()
+      this.viewpoints.add(this.index(x, z))
+    }
     nearest(x, z, margin = 0.62) {
       let best = null,
         cost = Infinity
@@ -144,7 +151,14 @@
             p = x + radius * Math.cos(a),
             q = z + radius * Math.sin(a)
           if (!this.allows(p, q, margin) || !this.allows(p, q)) continue
-          const score = radius + (this.at(p, q) < 85 ? 8 : 0)
+          if (this.landingBlocks) {
+            // A roof, fenced courtyard or isolated bridge can have ample
+            // flat ground but no walkable exit onto the rest of campus.
+            const i = this.index(p, q)
+            if (this.landingBlocks[i >> 3] & (1 << (i & 7))) continue
+          }
+          const marked = radius === 0 && this.viewpoints?.has(this.index(p, q))
+          const score = radius + (!marked && this.at(p, q) < 85 ? 8 : 0)
           if (score < cost && this.escape(p, q)) {
             cost = score
             best = vec(p, this.level(p, q) + 1.65, q)
@@ -161,8 +175,11 @@
           z = pos.z
         const y = this.level(x, z)
         const ok = (u, v) => this.allows(u, v) && Math.abs(this.level(u, v) - y) < 0.57
-        if (ok(x + dx / n, z)) x += dx / n
-        if (ok(x, z + dz / n)) z += dz / n
+        if (ok(x + dx / n, z + dz / n)) {
+          x += dx / n
+          z += dz / n
+        } else if (ok(x + dx / n, z)) x += dx / n
+        else if (ok(x, z + dz / n)) z += dz / n
         pos.set(x, this.level(x, z) + 1.65, z)
       }
     }
@@ -220,6 +237,8 @@
         )
       )
         continue
+      // Keep a clear pedestrian approach to every interactive entrance.
+      if (site.entryLane?.(j.x, j.z)) continue
       if (flag > 0 && flag < 7 && d - support < 29) continue
       if (flag > 150 && j.y > 5 && d - support < 6.5) continue
       const ground = flag < 15 ? Math.min(-0.62, base - 1) : base - 0.22

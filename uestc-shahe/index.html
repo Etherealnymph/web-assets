@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>沙河银杏 · 电子科技大学校园过山车</title>
+    <meta
+      name="description"
+      content="在电子科技大学沙河校区乘坐过山车，或随时下车，沿着校园道路第一人称漫步。"
+    />
+    <link rel="icon" href="../campus-ride/mark.svg" type="image/svg+xml" />
+    <link rel="preload" as="image" href="assets/cover.jpg" />
+    <link rel="stylesheet" href="../campus-ride/dashboard.css" />
+    <link rel="stylesheet" href="../campus-ride/pilot.css" />
+    <link rel="stylesheet" href="../campus-ride/weather.css" />
+    <link rel="stylesheet" href="../campus-ride/lines.css" />
+    <script src="site.js"></script>
+    <script src="release.js"></script>
+    <script>
+      window.TourData = {}
+    </script>
+  </head>
+  <body>
+    <main id="app" data-mode="intro" aria-label="电子科技大学校园游览">
+      <canvas
+        id="view"
+        tabindex="0"
+        aria-label="三维校园。空格启停，G 下车，M 地图，U 无人机，I 进出楼宇。"
+      ></canvas>
+      <section class="intro" id="intro" aria-labelledby="title">
+        <img alt="" class="poster" src="assets/cover.jpg" fetchpriority="high" />
+        <div class="copy">
+          <div class="eyebrow">
+            <span class="ticket">校园漫游　04</span><span>成都 · 沙河校区</span>
+          </div>
+          <h1 id="title">沙河银杏</h1>
+          <p class="campus">
+            电子科技大学<i></i><span id="duration"></span><i></i><span id="distance"></span>
+          </p>
+          <div class="starts">
+            <button id="board" class="primary" data-icon="ride" disabled>登上过山车</button>
+            <button id="startwalk" class="ghost" data-icon="walk" disabled>步行逛校园</button>
+            <button class="ghost" id="startair" data-icon="drone" disabled>放飞无人机</button>
+            <a class="film" href="index.html?mode=inside" data-icon="door">走进教学楼</a>
+          </div>
+          <div id="stage" role="status">
+            <span id="status">准备出发</span><progress id="progress" max="1" value="0.01"></progress
+            ><button id="retry" hidden>重新加载</button>
+          </div>
+        </div>
+        <noscript>请使用启用 JavaScript 和 WebGL 2 的浏览器。</noscript>
+      </section>
+      <header id="head">
+        <a
+          class="back glass"
+          href="../../web-projects/portal/sights.html"
+          id="sights"
+          data-icon="back"
+          title="全部景点"
+          >景点</a
+        >
+        <button class="glass location" id="home" title="回到封面" aria-label="回到封面" hidden>
+          <span data-icon="back"></span
+          ><span><small>电子科技大学</small><b id="landmark"></b></span>
+        </button>
+        <div class="glass tools">
+          <button id="map" data-icon="map" disabled title="校园地图 (M)">地图</button>
+          <button
+            id="weather"
+            title="切换天气 (Y)"
+            aria-label="切换天气"
+            aria-expanded="false"
+          ></button>
+          <button
+            id="music"
+            data-icon="muted"
+            title="开启配乐 (B)"
+            aria-pressed="false"
+            aria-label="开启配乐"
+          ></button>
+          <button
+            id="camera"
+            data-icon="camera"
+            title="拍照 (P)"
+            aria-label="保存当前画面"
+            hidden
+          ></button>
+          <button id="full" data-icon="full" title="全屏 (F)" aria-label="全屏"></button>
+          <button
+            id="options"
+            data-icon="settings"
+            title="设置和操作帮助 (?)"
+            aria-label="设置和操作帮助"
+          ></button>
+        </div>
+      </header>
+      <div class="hud" hidden>
+        <div id="beyond">
+          <button id="launch" class="glass" data-icon="drone" title="放飞无人机 (U)">无人机</button>
+          <button id="hall-floor" class="glass" title="切换楼层 (V)" hidden>四楼阅览区</button>
+          <button id="seat" class="glass" title="就座或起身 (E)" hidden>就座</button>
+          <button id="lesson" class="glass" title="切换板书或翻页 (L)" hidden>换板书</button>
+          <button id="lamp" class="glass" title="开关室内灯光 (K)" hidden>关灯</button>
+          <button id="enter" class="glass" data-icon="door" title="进入楼内 (I)" hidden>
+            进楼
+          </button>
+        </div>
+        <div id="flight" hidden>
+          <output id="aerial" class="glass"></output>
+          <div id="altitude" class="glass">
+            <button id="cruise" title="地标巡航 (V)" aria-keyshortcuts="V" aria-pressed="false">巡航</button>
+            <button id="orbit" title="环绕观察，平移或拖动接管 (O)" aria-pressed="false">
+              环绕
+            </button>
+            <button id="ascend" data-icon="up" title="升高 (E)" aria-label="升高"></button>
+            <button id="descend" data-icon="down" title="降低 (Q)" aria-label="降低"></button>
+          </div>
+        </div>
+        <button id="info" class="glass" title="打开地图" aria-label="查看位置与地标">
+          <canvas id="radar" width="256" height="256"></canvas><span id="stat"></span>
+        </button>
+        <div class="glass tray">
+          <button id="play" data-icon="play" aria-label="开始" title="开始或暂停 (空格)">
+            开始
+          </button>
+          <button id="stop" title="结束乘车，回到封面 (X)" aria-label="结束乘车" data-icon="stop">
+            <span>结束</span>
+          </button>
+          <div class="timeline">
+            <div id="ticks"></div>
+            <input
+              type="range"
+              id="time"
+              min="0"
+              value="0"
+              step="0.01"
+              max="150"
+              aria-label="游览进度"
+            />
+            <output id="timer" for="time"></output>
+          </div>
+          <button id="rate" title="调整速度" aria-label="切换速度">1×</button>
+          <button id="jog" data-icon="fast" aria-pressed="false" title="快速步行 (Shift)" hidden>
+            快走
+          </button>
+          <button id="overlook" aria-pressed="false" title="垂直俯视 (T)" hidden>俯视</button>
+          <button id="return" data-icon="drone" title="收回无人机 (U)" hidden>返航</button>
+          <button id="reset" data-icon="focus" title="视角回正 (R)" aria-label="视角回正"></button>
+          <button id="clean" data-icon="clean" title="隐藏界面 (Z)" aria-label="隐藏界面"></button>
+          <button class="primary" id="switch" data-icon="walk" title="切换乘车或步行 (G)">
+            下车步行
+          </button>
+        </div>
+        <div id="pad" role="group" aria-label="步行摇杆" hidden><span></span></div>
+        <div id="ending" class="glass" hidden>
+          <b>已到终点</b><button data-icon="again" id="again">再坐一趟</button
+          ><button data-icon="walk" id="explore">下车走走</button>
+        </div>
+      </div>
+      <button id="show" class="glass" data-icon="clean" hidden>显示界面</button>
+      <div id="notice" role="status" hidden></div>
+      <footer>
+        <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer" target="_blank"
+          >© OpenStreetMap 贡献者</a
+        >
+      </footer>
+    </main>
+    <audio id="track" src="../campus-ride/autumn-line.mp3" preload="none" loop></audio>
+    <dialog id="settings" aria-labelledby="settings-title"></dialog>
+    <dialog id="atlas" aria-labelledby="map-title"></dialog>
+    <script src="../campus-ride/weather.js"></script>
+    <script src="../campus-ride/dashboard.js"></script>
+    <script src="../campus-ride/lines.js"></script>
+    <script src="../campus-ride/three.min.js" defer></script>
+    <script src="../campus-ride/geometry.js" defer></script>
+    <script src="../campus-ride/renderer.js" defer></script>
+    <script src="../campus-ride/grove.js" defer></script>
+    <script src="../campus-ride/life.js" defer></script>
+    <script src="../campus-ride/mobility.js" defer></script>
+    <script src="../campus-ride/perimeter.js" defer></script>
+    <script src="assets/plan.js" defer></script>
+    <script src="assets/relief.js" defer></script>
+    <script src="assets/ride.js" defer></script>
+    <script src="../campus-ride/town.js" defer></script>
+    <script src="../campus-ride/landmarks.js" defer></script>
+    <script src="../campus-ride/architecture.js" defer></script>
+    <script src="../campus-ride/dining.js" defer></script>
+    <script src="../campus-ride/doorways.js" defer></script>
+    <script src="signs.js" defer></script>
+    <script src="north.js" defer></script>
+    <script src="courts.js" defer></script>
+    <script src="twins.js" defer></script>
+    <script src="shahe.js" defer></script>
+    <script src="../campus-ride/service.js" defer></script>
+    <script src="../campus-ride/carriage.js" defer></script>
+    <script src="../campus-ride/flyover.js" defer></script>
+    <script src="../campus-ride/flight.js" defer></script>
+    <script src="../campus-ride/exhibits.js" defer></script>
+    <script src="../campus-ride/places.js" defer></script>
+    <script src="../campus-ride/study.js" defer></script>
+    <script src="../campus-ride/reading.js" defer></script>
+    <script src="salon.js" defer></script>
+    <script src="../campus-ride/venues.js" defer></script>
+    <script src="auditorium.js" defer></script>
+    <script src="lecture.js" defer></script>
+    <script src="studios.js" defer></script>
+    <script src="../campus-ride/indoors.js" defer></script>
+    <script src="../campus-ride/guide.js" defer></script>
+    <script src="../campus-ride/trails.js" defer></script>
+    <script src="../campus-ride/map.js" defer></script>
+    <script src="../campus-ride/journey.js" defer></script>
+  </body>
+</html>

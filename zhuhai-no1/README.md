@@ -1,5 +1,7 @@
 # 凤凰山下 · 珠海市第一中学梅华西路校本部
 
+[简体中文](README_cn.md) · [English](README_en.md) · [打开网站 / Open website](https://etherealnymph.github.io/web-assets/zhuhai-no1/)
+
 [开始参观](index.html) · [校门步行](index.html?mode=walk) · [放飞无人机](index.html?mode=air) · [环绕格致楼](index.html?mode=air&stop=1&orbit=1) · [立德楼](index.html?mode=inside&room=立德楼) · [尚德楼](index.html?mode=inside&room=尚德楼) · [全部景点](https://etherealnymph.github.io/web-projects/portal/sights.html)
 
 [![凤凰山下实机画面](assets/cover.jpg)](index.html)
@@ -11,9 +13,9 @@
 点“上车”，再点“开始”或按空格发车。空格也能暂停，**N** 在默认循环和单圈之间切换，**X** 结束。点速度选择随坡变速或目标时速，按 **+ / −** 调整。弯道缓速会在急转前减速，关闭后可严格定速。拖动环顾，**R** 回正。
 
 - **停站**　行驶中按 **G** 预约下一站，再按一次取消。到站前逐渐减速，停稳后自动切到步行。步行时按 G 回到列车。**Shift + G** 可在附近就地下车。
-- **天气**　点天气图标或按 **Y** 切换晴朗、多云、晨雾、小雨、飘雪、晚霞和星夜。
-
-- **步行**　WASD 移动，Shift 快走。触屏用左侧摇杆和右侧拖动。按 M 选地标或任意可走的地面，可请求指路、直接步行或从附近乘车。
+- **线路**　C 选本校区、全部六区或按顺序自选跨校区环线。各校区行驶一圈后虚拟换乘。跨区时保留所选校区的同级目录。
+- **天气与季节**　点天气图标组合时段、季节和天气。J 选清晨、白天、黄昏或夜晚，H 换季，Y 轮换七种天气。晚霞和星夜会一并切换时段。
+- **步行**　WASD 移动，Shift 快走。触屏用左侧摇杆和右侧拖动。按 M 选地标或任意可走的地面，可请求指路、直接步行或从附近乘车。指路后按 V 沿路走，WASD 或摇杆随时接管。
 - **室内**　走近立德楼或尚德楼按 I，或用上方链接进入。E 就座，L 换板书，K 开关灯。阅览室可坐下翻阅导览册，点左页回看，点右页或按 L 往后翻。起身后按 I 出楼。
 - **空中**　按 U 放飞或返航。E / Q 升降，T 俯视，G 在下方可步行区域落地。打开地图选择地标，点无人机图标可对准建筑。按 O 开关环绕，拖动或推杆接管。
 - **留影**　P 保存照片，Z 隐藏界面，B 开关配乐，? 查看设置和帮助。可在设置中切换拍照分辨率。
@@ -48,3 +50,12 @@
 - [平面数据](assets/plan.js) 是可读的本地坐标数据库，源自 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，以 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。
 - [地图转换](tools/plan.py) 、[线路控制点](tools/ride.py) 和 [回程控制点](tools/return.json) 为该校独立配置，生成过程见[共用说明](../campus-ride/README.md)。替换地图时需重新校正轮廓、轨道和门区开口。
 - [远景高程](assets/relief.js) 来自 Mapzen Skadi。SRTM data courtesy of the U.S. Geological Survey.
+
+<a name="children"></a>
+
+## 子项目与独立入口
+
+| 项目 | 用途 | README | 入口 |
+| --- | --- | --- | --- |
+| **Zhuhai No. 1 High School · 工程工具<br>`tools`** | 根据脚本名称找到资源准备、构建与检查入口。运行前核对输入文件和输出目录。 | [中文](tools/README_cn.md) · [EN](tools/README_en.md) | [文件](https://github.com/Etherealnymph/web-assets/tree/main/zhuhai-no1/tools) |
+| **凤凰山下 · 珠海一中 · 路线与场景** | 对照路线、校园布局与地形文件，沿途核对站点和转弯位置。 | [中文](assets/README_cn.md) · [EN](assets/README_en.md) | [打开](https://etherealnymph.github.io/web-assets/zhuhai-no1/) |

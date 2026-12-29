@@ -5,12 +5,12 @@
   const flightBoxes = {
     q: [-663, -1440, 961, 417],
     z: [-131, -548, 296, 194],
-    h: [-547, -1224, 1810, 118],
   }
   class Flight {
     constructor(world, site) {
-      this.bounds = flightBoxes[site.key]
+      this.bounds = site.airspace || flightBoxes[site.key] || site.range
       this.world = world
+      this.site = site
       world.flight = this
       this.v = vec()
       this.target = 56
@@ -111,10 +111,14 @@
         s = n + this.w
       const a = mix(p[n], p[n + 1], cx - ix),
         b = mix(p[s], p[s + 1], cx - ix)
-      return Math.max(16, mix(a, b, cz - iz) + 1.25)
+      const land = this.world.groundReliefAt?.(x, z) ?? 0
+      return Math.max(16, land + 16, mix(a, b, cz - iz) + 1.25)
     }
     launch(origin, alt) {
       this.prepare()
+      const routes = globalThis.CampusFlyover
+      if (!this.tour && routes?.itineraries[this.site.key])
+        this.tour = new routes.Tour(this.site, this)
       this.free()
       if (!this.active) this.home.copy(origin)
       this.active = true
@@ -132,10 +136,13 @@
       // centred even when the selected walk position is a long way from it.
       const p = this.position,
         [l, n, r, b] = this.bounds
-      const dx = chapter[2] - chapter[4],
-        dz = chapter[3] - chapter[5]
+      // An off-axis door can sit tens of metres away from the centre
+      // of a large hall. Frame the roof on a flight, the door on foot.
+      const [x, y, z] = chapter[8] ?? [chapter[4], chapter[7] || 3.5, chapter[5]]
+      const dx = chapter[2] - x,
+        dz = chapter[3] - z
       const d = Math.max(1, Math.hypot(dx, dz))
-      const center = vec(chapter[4], chapter[7] || 3.5, chapter[5])
+      const center = vec(x, y, z)
       const size = this.max < 400 ? clamp(d, 38, 74) : clamp(d, 74, 137)
       p.x = clamp(center.x + (dx / d) * size, l + 4, r - 4)
       p.z = clamp(center.z + (dz / d) * size, n + 4, b - 4)
@@ -150,6 +157,7 @@
       return { yaw, pitch: clamp(Math.atan2(center.y - p.y, distance), -1.53, -0.03) }
     }
     free() {
+      this.tour?.stop()
       if (this.circle) this.v.set(0, 0, 0)
       this.circle = null
       this.subject = null
@@ -158,6 +166,11 @@
       if (!this.active) return false
       const [l, n, r, b] = this.bounds,
         p = this.position
+      if (this.tour?.active) {
+        const point = this.tour.pass ? this.subject : null
+        this.free()
+        this.subject = point
+      }
       let center = this.subject?.center
       if (!center) {
         // If no chapter is selected, frame the point below the centre of the
@@ -223,6 +236,7 @@
     }
     press(id, val) {
       if (!this.active || this.up.has(id)) return
+      if (this.tour?.active) this.free()
       this.up.set(id, { val, from: this.position.y })
       this.motion = true
     }
@@ -247,7 +261,8 @@
       this.stop()
     }
     update(dt, x, z, y, angle, fast) {
-      if (Math.hypot(x, z) > 0.04) this.free()
+      if (Math.hypot(x, z) > 0.04 || (this.tour?.active && y)) this.free()
+      if (this.tour?.active) return this.tour.update(dt, fast)
       const s = Math.sin(angle),
         c = Math.cos(angle)
       const d = (fast ? 53 : 18) / Math.max(1, Math.hypot(x, z))
@@ -300,6 +315,7 @@
         b.onlostpointercapture = b.onpointercancel = (e) => this.release(e.pointerId, true)
         b.onclick = (e) => {
           if (!e.detail) {
+            if (this.tour?.active) this.free()
             this.target = clamp(this.position.y + 3.5 * val, 16, this.max)
             this.motion = true
           }

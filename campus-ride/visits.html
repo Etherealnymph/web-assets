@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>校园漫游 · 实机取景</title>
+<style>
+  :root { --ground:#f4f3ed; --ink:#152f30; --muted:#506769; --line:#c7d1cb; --accent:#14685d; --gold:#f6d791; --top:#103c3e; }
+  @media (prefers-color-scheme:dark) {
+    :root { --ground:#12201f; --ink:#f7f5eb; --muted:#b6c9c4; --line:#405653; --accent:#94decb; --top:#133432; }
+  }
+  * { box-sizing:border-box }
+  [hidden] { display:none !important }
+  body { margin:0; color:var(--ink); background:var(--ground); font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif }
+  header { position:relative; background:var(--top); color:#f9f7ed; border-bottom:3px solid var(--gold) }
+  main, footer, .bar { max-width:1380px; margin:auto; padding:0 clamp(15px,3.7vw,44px) }
+  .bar { display:flex; align-items:center; gap:22px; justify-content:space-between; padding-block:22px }
+  h1 { display:flex; gap:.47em; align-items:center; font-size:clamp(24px,3.2vw,36px); margin:0; letter-spacing:.08em; line-height:1.25 }
+  h1 small { font-size:.54em; color:var(--gold); letter-spacing:.12em; padding:.36em 0 0 .16em }
+  header svg { width:1.49em; flex:none; color:var(--gold) }
+  p { margin:0 }
+  header p { color:#d0e4de; font-size:15px }
+  .tools, .filters { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+  .tools { justify-content:space-between; padding:18px 0 }
+  .filters { font-size:15px }
+  label { display:flex; align-items:center; gap:.5em; color:var(--muted) }
+  select { font:inherit; font-weight:600; background:var(--ground); color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:.56em .75em; min-height:44px; min-width:7.8em; cursor:pointer }
+  label+label { margin-left:.6em }
+  #found { color:var(--muted); font-size:14px; margin-left:.3em; font-variant-numeric:tabular-nums }
+  .help { color:var(--muted); font-size:14px }
+  kbd { border:1px solid var(--line); display:inline-block; padding:0 .4em; color:var(--accent); font:600 .96em/1.5 system-ui; border-radius:4px; vertical-align:baseline }
+  #views { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; padding:0 0 20px }
+  #views a { color:inherit; text-decoration:none; display:grid; grid-template-columns:1fr auto; align-items:center; gap:0; border-bottom:1px solid var(--line); border-radius:7px 7px 0 0 }
+  #views a:is(:hover,:focus-visible) { border-color:var(--accent); color:var(--accent) }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:3px }
+  /* A single contact sheet. Columns are campuses. Rows are viewpoints. */
+  .photo { display:block; grid-column:1/-1; aspect-ratio:16/9; border-radius:7px; background:var(--line) url(visits.webp) var(--x) calc(var(--row) * 100% / 17)/300% 1800% no-repeat }
+  .caption { padding:11px 0 13px }
+  .caption small { display:block; color:var(--muted); font-size:13px; letter-spacing:.04em }
+  .caption b { color:var(--accent); padding:0 .25em }
+  .caption strong { display:block; font-size:clamp(17px,1.5vw,20px); font-weight:650; margin-top:1px }
+  #views svg { height:25px; width:25px; margin:0 4px 0 8px; color:var(--accent) }
+  @media (prefers-reduced-motion:no-preference) {
+    #views svg { transition:transform .17s ease }
+    #views a:is(:hover,:focus-visible) svg { transform:translateX(4px) }
+  }
+  footer { display:flex; gap:14px; justify-content:space-between; padding-bottom:25px; color:var(--muted); font-size:14px }
+  footer a { color:inherit }
+  @media(max-width:940px) {
+    .bar,footer { flex-direction:column; align-items:flex-start; gap:8px }
+    .tools { align-items:flex-start; gap:12px }
+    .help { display:none }
+  }
+  @media(max-width:815px) { #views { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px } }
+  @media(max-width:570px) {
+    .bar { padding-block:16px }
+    header p { font-size:14px }
+    #views { grid-template-columns:1fr }
+    .caption { padding:8px 0 11px }
+    .tools { position:sticky; top:0; z-index:1; background:var(--ground); padding:10px 0 }
+    a { scroll-margin-top:70px }
+    label span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+    label+label,#found { margin-left:0 }
+    .filters { width:100%; gap:6px; font-size:14px }
+    select { min-width:7.22em; padding:.4em }
+    #found { margin-left:auto; font-size:12px }
+  }
+  .switch { display:inline-flex; padding:3px; gap:4px; background:#0002; border-radius:11px; border:1px solid #ffffff47 }
+  .switch a { color:#f2f6ee; padding:9px 14px; border-radius:8px; min-height:44px; text-decoration:none; font-weight:600; line-height:26px; font-size:15px; display:inline-flex; align-items:center; gap:7px }
+  .switch a[aria-current="page"] { color:#163d3b; background:var(--gold) }
+  .switch a:focus-visible { outline-color:var(--gold) }
+  .switch a:not([aria-current]):hover { background:#ffffff21 }
+  header .switch svg { width:19px; height:19px; color:inherit }
+  #building-intro { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; column-gap:14px; padding:8px 0 6px }
+  #building-intro h2 { font-size:21px; font-weight:700; line-height:1.5; margin:0 }
+  #building-intro p { font-size:14px; color:var(--muted) }
+  #build-filters { background:var(--ground); padding:18px 0 10px; display:flex; gap:15px; align-items:center; flex-wrap:wrap }
+  #build-filters label { font-size:15px }
+  #dorm-tools { display:flex; align-items:center; flex-wrap:wrap; gap:10px 18px; padding:5px 0 16px }
+  #dorm-tools label { flex:0 1 13em; margin:0; font-size:15px; gap:.7em }
+  #dorm-tools select { flex:1; min-width:0 }
+  #dorm-tools small { color:var(--muted); line-height:1.55; font-size:14px }
+  @media(max-width:570px) {
+    #dorm-tools { gap:5px 9px }
+    #dorm-tools label { flex:1 1 6em; flex-direction:column; align-items:stretch; gap:3px }
+    #dorm-tools select { font-size:14px; padding:.4em .3em }
+    #dorm-tools small { width:100%; margin-top:4px }
+  }
+  #build-filters #keyword-label { flex:1; min-width:min(100%,280px); display:flex; position:relative }
+  #keyword-label svg { position:absolute; margin-left:12px; pointer-events:none; width:20px; height:20px }
+  #q { padding:.55em .83em .55em 41px; background:none; border:1px solid var(--line); border-radius:8px; color:var(--ink); min-width:0; width:100%; min-height:45px; font:inherit; font-size:16px }
+  #q::placeholder { color:var(--muted); opacity:1 }
+  #clear-buildings { color:var(--accent); background:none; border:0; padding:0 6px; min-height:44px; font:inherit; font-size:15px; font-weight:600; cursor:pointer }
+  #clear-buildings:is(:hover,:focus-visible) { text-decoration:underline }
+  #number { color:var(--accent); font-size:.88em; padding-left:.45em; font-variant-numeric:tabular-nums }
+  #build-list { padding:0 0 34px }
+  #build-list section { margin-top:22px; border-top:2px solid var(--accent) }
+  #build-list h3 { display:flex; align-items:baseline; gap:.8em; margin:9px 0 3px; font-size:18px; color:var(--ink) }
+  #build-list h3 small { font-size:14px; color:var(--muted); font-weight:500 }
+  #build-list ul { list-style:none; display:grid; margin:0; padding:0; grid-template-columns:repeat(3,minmax(0,1fr)); column-gap:30px }
+  #build-list li { border-bottom:1px solid var(--line); padding:5px 0; display:flex; align-items:center; gap:2px; min-width:0 }
+  #build-list a { text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:.42em; padding:.45em .56em; flex:none; min-height:44px; font-size:14px; color:var(--accent); border-radius:6px }
+  #build-list a:is(:hover,:focus-visible) { text-decoration:underline; background:color-mix(in srgb,var(--accent) 9%,transparent) }
+  #build-list .entry { min-width:0; flex:1; display:flex; flex-direction:column; align-items:start; gap:0; padding:7px 0 7px 1px; color:inherit; line-height:1.4; font-weight:600; font-size:16px; overflow-wrap:anywhere }
+  #build-list .entry small { margin-top:.2em; font-weight:400; color:var(--muted); font-size:13px }
+  #build-list .foot,#build-list .fly { min-width:44px; border:1px solid color-mix(in srgb,var(--accent) 17%,transparent); margin-left:3px }
+  #build-list .sample { color:var(--accent); font-weight:600; font-size:13px; padding-inline:3px; min-width:44px }
+  @media (max-width:354px) {
+    #build-list li:has(.alternate) { display:grid; grid-template-columns:1fr repeat(3, 48px); gap:2px }
+    #build-list li:has(.alternate) .entry { grid-column:1/3 }
+    #build-list li:has(.alternate) .extra { grid-column:3/5; justify-self:end }
+    #build-list li:has(.alternate) .foot:not(.alternate) { grid-column:2 }
+  }
+  #build-list .extra { min-width:44px; line-height:1.38; white-space:pre; text-align:center; font-weight:600; font-size:13px }
+  @media (min-width:1170px) {
+    #build-list.compact { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); column-gap:30px }
+    #build-list.compact ul { grid-template-columns:1fr }
+  }
+  #busy { text-align:center; padding:38px 0; color:var(--muted) }
+  @media (min-width:941px) {
+    header h1 small { display:none }
+    .bar p { margin-right:auto }
+  }
+  @media (max-width:1199px) { #build-list ul { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+  @media (max-width:940px) {
+    .bar { display:grid; grid-template-columns:1fr auto; align-items:center; column-gap:10px; padding-block:15px }
+    .bar h1 small { display:none }
+    .bar .switch { grid-column:2; grid-row:1/3 }
+    .bar p { grid-column:1; font-size:14px }
+    #build-filters { gap:8px }
+    #build-filters label+label { margin:0 }
+  }
+  @media (max-width:790px) {
+    #build-list ul { grid-template-columns:1fr }
+    #build-list h3 { font-size:17px }
+    #build-filters { position:sticky; top:0; z-index:1; padding:12px 0; border-bottom:1px solid var(--line) }
+    #build-filters #keyword-label { flex:0 0 100% }
+    #build-filters select { font-size:14px }
+    #build-list a { scroll-margin-top:138px }
+    #clear-buildings { margin-left:auto }
+    .switch a { padding:8px 10px }
+  }
+  @media (max-width:600px) {
+    .bar { display:flex; align-items:flex-start; gap:12px }
+    .bar p { display:none }
+    .bar h1 small { display:none }
+    .switch { width:100% }
+    .switch a { justify-content:center; padding:7px 4px; flex:1 }
+    .bar { padding-bottom:10px }
+    #build-filters select { min-width:7.35em; padding:.4em .3em }
+    #build-list .entry { font-size:15px }
+    #build-list a.sample { padding-inline:1px; font-size:12px }
+    #build-list .entry small { font-size:12px }
+    #build-list a { padding:.38em .49em }
+    #build-list svg { display:none }
+    #build-list .extra { font-size:12px; padding:4px 1px }
+  }
+  #walks { padding-block:22px 36px }
+  #walk-tabs { display:inline-flex; border:1px solid var(--line); padding:3px; border-radius:11px; gap:3px; margin-bottom:16px }
+  #walk-tabs a { display:flex; align-items:center; min-height:43px; padding:6px 17px; color:var(--muted); text-decoration:none; font-size:15px; font-weight:600; border-radius:8px }
+  #walk-tabs a[aria-current] { background:var(--ink); color:var(--ground) }
+  #walk-tabs a:not([aria-current]):hover { color:var(--accent) }
+  @media(max-width:528px) {
+    #walk-tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:1px }
+    #walk-tabs a { padding:6px 1px; font-size:clamp(12px,4vw,14px); justify-content:center }
+  }
+  #ground-cards .photo { background:var(--line) url(grounds.webp) var(--x) 50%/300% 100% no-repeat }
+  .walk-note { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 20px; color:var(--muted); padding-bottom:20px; font-size:15px }
+  .walk-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(16px,2vw,30px) }
+  .walk-cards article { min-width:0; display:flex; flex-direction:column }
+  .walk-cards article>small { font-size:14px; color:var(--accent); padding-top:16px; font-weight:600 }
+  .walk-cards h2 { font-size:clamp(20px,1.82vw,27px); line-height:1.35; margin:5px 0 13px }
+  .walk-cards ol { counter-reset:steps; display:grid; grid-auto-rows:1fr; list-style:none; padding:0; margin:0 0 16px; flex:1 }
+  .walk-cards li { position:relative; display:flex }
+  .walk-cards li button { width:100%; color:inherit; background:none; text-align:left; font:inherit; border:0; border-radius:8px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; column-gap:8px; padding:8px 7px 8px 37px; min-height:49px; cursor:pointer; touch-action:manipulation }
+  .walk-cards li button:is(:hover,[aria-pressed="true"]) { background:color-mix(in srgb,var(--accent) 8%,transparent);color:var(--accent) }
+  .walk-cards li:has(button[aria-pressed="true"])::before { color:var(--ground); background:var(--accent); border-color:var(--accent) }
+  .walk-cards li::after,.walk-cards li::before { pointer-events:none }
+  .walk-cards li::before { counter-increment:steps; content:counter(steps,decimal-leading-zero); display:grid; place-items:center; font:600 12px system-ui; color:var(--accent); border:1px solid var(--line); background:var(--ground); border-radius:50%; width:26px; height:26px; box-sizing:border-box; position:absolute; left:0; top:50%; transform:translateY(-50%); z-index:1 }
+  .walk-cards li::after { content:""; width:1px; background:var(--line); left:12.5px; position:absolute; inset-block:0 }
+  .walk-cards li:first-child::after { top:50% }
+  .walk-cards li:last-child::after { bottom:50% }
+  .walk-cards li small { color:var(--muted) }
+  .walk-cards li span { font-size:15px; font-weight:600 }
+  .go { display:flex; align-items:center; justify-content:space-between; text-decoration:none; font-weight:600; border-radius:8px; padding:10px 17px; min-height:48px; background:var(--top); color:#fff }
+  .go svg { color:var(--gold); height:24px; width:24px }
+  .go:is(:hover,:focus-visible) { background:#1b605d; color:var(--gold) }
+  @media(max-width:1060px) { .bar h1 small { display:none } }
+  @media(max-width:980px) and (min-width:791px) { .bar p { display:none } }
+  @media(max-width:960px) { .walk-cards li button { align-content:flex-start; justify-content:center; align-items:flex-start; flex-direction:column } }
+  @media(max-width:710px) {
+    .walk-cards { grid-template-columns:1fr; gap:32px }
+    .walk-cards article { max-width:490px; width:100%; margin-inline:auto }
+    .walk-cards li button { flex-direction:row; justify-content:space-between; align-items:center; min-height:45px }
+    .walk-note { font-size:14px; margin:auto; max-width:490px }
+  }
+  @media(max-width:410px) { header .switch svg { display:none } .switch a { font-size:14px } }
+  #flights { padding-block:22px 36px }
+  #flight-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(16px,2vw,30px) }
+  #flight-cards article { display:flex; flex-direction:column; min-width:0 }
+  #flight-cards .photo { position:relative; overflow:hidden; isolation:isolate; user-select:none; touch-action:pan-y pinch-zoom }
+  [data-previews] .photo::before { content:''; position:absolute; inset:-1px; z-index:-1; background:url(flights.webp) var(--column) var(--line-y)/var(--atlas-size) no-repeat }
+  #flight-cards .photo small { position:absolute; bottom:0; left:0; right:0; display:flex; align-items:end; justify-content:space-between; gap:6px; color:#fff; padding:2.5em 1em .8em; font-size:15px; background:linear-gradient(transparent,#08252adb); text-shadow:0 1px 4px #071b1d }
+  #flight-cards .photo b { font-weight:600; letter-spacing:.035em; line-height:1.35; text-wrap:balance }
+  #flight-cards .photo small span { white-space:nowrap; font-size:13px; font-variant-numeric:tabular-nums }
+  #flight-cards .photo button { position:absolute; top:50%; transform:translateY(-50%); border:1px solid #ffffff5e; border-radius:50%; width:44px; height:44px; display:grid; place-items:center; cursor:pointer; color:#fff; background:#09252991; touch-action:manipulation; padding:0 }
+  #flight-cards .photo button:is(:hover,:focus-visible) { color:var(--gold); background:#123c3df0; outline-color:var(--gold) }
+  #flight-cards .photo button:active { background:#0d5553 }
+  #flight-cards .photo svg { width:23px; height:23px }
+  #flight-cards .before { left:9px }
+  #flight-cards .before svg { transform:rotate(180deg) }
+  #flight-cards .after { right:9px }
+  #flight-cards h2 { font-size:clamp(20px,1.82vw,27px); line-height:1.35; margin:16px 0 10px }
+  #flight-cards article>p { color:var(--muted); font-size:15px; flex:1 }
+  #flight-cards label { margin:17px 0 12px; font-size:15px }
+  #flight-cards select { flex:1; min-width:0; max-width:100%; width:8em }
+  .fly-actions { display:flex; align-items:stretch; gap:8px }
+  .fly-actions .go { flex:1; gap:4px; padding:9px clamp(8px,1.2vw,16px) }
+  .fly-actions .go svg { flex-shrink:0 }
+  .fly-actions a:is(.land,.indoor) { display:grid; place-items:center; min-height:48px; padding:7px clamp(8px,1.17vw,16px); border:1px solid var(--accent); border-radius:8px; color:var(--accent); text-decoration:none; font-weight:600 }
+  .fly-actions a:is(.land,.indoor):hover { color:var(--ink); border-color:currentColor }
+  @media(max-width:380px),(min-width:836px) and (max-width:994px) {
+    .fly-actions { font-size:15px; gap:6px }
+    .fly-actions .go { justify-content:center }
+    .fly-actions .go svg { display:none }
+  }
+  .source-links { display:flex; flex-wrap:wrap; align-items:center; gap:2px clamp(9px,1.2vw,16px); font-size:14px; color:var(--muted); margin-top:13px; border-top:1px solid var(--line) }
+  .source-links a { color:var(--accent); padding:.75em 0; text-underline-offset:4px; min-height:44px }
+  @media(max-width:960px) { .source-links { font-size:13px } }
+  .source-links a::after { content:' ↗'; font-size:12px }
+  @media(max-width:1160px){ .bar p { display:none } }
+  @media(max-width:835px){
+    .bar { display:flex; flex-direction:column; align-items:flex-start; gap:11px; padding-block:13px }
+    .switch { width:100% }
+    .switch a { justify-content:center; flex:1; padding:7px 3px; white-space:nowrap }
+    #flight-cards { grid-template-columns:1fr; gap:26px }
+    #flight-cards article { width:100%; max-width:490px; margin:auto }
+    #flights .walk-note { max-width:490px; margin:auto }
+  }
+  @media(max-width:475px) { header .switch svg { display:none } }
+  @media(max-width:370px) { .switch { gap:1px } .switch a { font-size:13px; padding-inline:1px } }
+  @media(max-width:300px) { .switch { display:grid; grid-template-columns:1fr 1fr } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+<header><div class="bar">
+  <h1><svg viewBox="0 0 58 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 17 29 3l27 14H2ZM6 35h46M10 21v10m10-10v10m18-10v10m10-10v10"/><circle cx="29" cy="11.5" r="1.3"/></svg>校园漫游<small>实机取景</small></h1>
+  <p>点图进楼，或从附近开始步行、航拍。</p>
+  <nav class="switch" aria-label="选择参观方式" hidden>
+    <a href="#photos" id="photos-tab" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="15.5" cy="9" r="1.6"/><path d="m2 17 6-6 6 6 3-3 5 5"/></svg>实机取景</a>
+    <a href="#buildings" id="buildings-tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 21h20M5 21V5l14-2v18M9 8h1m4 0h1m-6 4h1m4 0h1m-3 9v-5h2v5"/></svg>楼栋目录</a>
+    <a href="#walks" id="walks-tab"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 16a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm14-14a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM8 19h10a3.5 3.5 0 1 0 0-7H6a3.5 3.5 0 1 1 0-7h10"/></svg>步行路线</a>
+    <a href="#flights" id="flights-tab"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M4 8v4l4 2h8l4-2V8M1 6h6m10 0h6M7 18l2-4m6 0 2 4M8 12l1-3h6l1 3"/><circle cx="12" cy="16.5" r="1.8"/></svg>空中路线</a>
+  </nav>
+</div></header>
+<main>
+  <div class="tools" hidden>
+    <div class="filters">
+      <label><span>校区</span><select id="campus">
+        <option value="">全部校区</option><option>沙河</option><option>紫金港</option><option>玉泉</option>
+      </select></label>
+      <label><span>取景</span><select id="view">
+        <option value="">全部场景</option><option>无人机</option><option>步行</option><option>教学楼</option><option>报告厅</option><option>图书馆</option><option>宿舍样板间</option><option>食堂</option>
+      </select></label>
+      <span id="found" role="status"></span>
+    </div>
+    <p class="help">进入后　<kbd>M</kbd> 地图　<kbd>I</kbd> 进出楼　<kbd>U</kbd> 无人机　<kbd>P</kbd> 拍照</p>
+  </div>
+  <section id="views" aria-label="选取参观地点">
+          <a data-campus="沙河" data-view="无人机" href="../uestc-shahe/index.html?mode=air&amp;stop=25&amp;season=autumn&amp;time=day&amp;weather=0" style="--x:0%;--row:0">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>电子科技大学 · 沙河<b> / </b>无人机</small><strong>西操场游泳池</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="紫金港" data-view="无人机" href="../zju-zijingang/index.html?mode=air&amp;stop=100&amp;season=summer&amp;time=day&amp;weather=0" style="--x:50%;--row:0">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 紫金港<b> / </b>无人机</small><strong>启真湖与临水报告厅</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="玉泉" data-view="无人机" href="../zju-yuquan/index.html?mode=air&amp;stop=14&amp;season=spring&amp;time=day&amp;weather=0" style="--x:100%;--row:0">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 玉泉<b> / </b>无人机</small><strong>永谦学生活动中心</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="沙河" data-view="步行" href="../uestc-shahe/index.html?mode=walk&amp;stop=42&amp;season=autumn&amp;time=day&amp;weather=0" style="--x:0%;--row:1">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>电子科技大学 · 沙河<b> / </b>步行</small><strong>主楼广场</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="紫金港" data-view="步行" href="../zju-zijingang/index.html?mode=walk&amp;stop=101&amp;season=summer&amp;time=day&amp;weather=0" style="--x:50%;--row:1">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 紫金港<b> / </b>步行</small><strong>东教文化长廊</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="玉泉" data-view="步行" href="../zju-yuquan/index.html?mode=walk&amp;stop=32&amp;season=spring&amp;time=day&amp;weather=0" style="--x:100%;--row:1">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 玉泉<b> / </b>步行</small><strong>图书馆前草坪</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="沙河" data-view="步行" href="../uestc-shahe/index.html?mode=walk&amp;stop=24&amp;season=autumn&amp;time=day&amp;weather=0" style="--x:0%;--row:2">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>电子科技大学 · 沙河<b> / </b>步行</small><strong>馆后花园</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="紫金港" data-view="步行" href="../zju-zijingang/index.html?mode=walk&amp;stop=24&amp;season=summer&amp;time=day&amp;weather=0" style="--x:50%;--row:2">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 紫金港<b> / </b>步行</small><strong>启真湖</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="玉泉" data-view="步行" href="../zju-yuquan/index.html?mode=walk&amp;stop=31&amp;season=spring&amp;time=day&amp;weather=0" style="--x:100%;--row:2">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 玉泉<b> / </b>步行</small><strong>碧玉池</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="沙河" data-view="步行" href="../uestc-shahe/index.html?mode=walk&amp;stop=46&amp;season=autumn&amp;time=day&amp;weather=0" style="--x:0%;--row:3">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>电子科技大学 · 沙河<b> / </b>步行</small><strong>北区文化长廊</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="紫金港" data-view="步行" href="../zju-zijingang/index.html?mode=walk&amp;stop=108&amp;season=summer&amp;time=day&amp;weather=0" style="--x:50%;--row:3">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 紫金港<b> / </b>步行</small><strong>启真湖 · 湖心岛</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="玉泉" data-view="步行" href="../zju-yuquan/index.html?mode=walk&amp;stop=75&amp;season=spring&amp;time=day&amp;weather=0" style="--x:100%;--row:3">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 玉泉<b> / </b>步行</small><strong>老和山 · 茶园眺望点</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="沙河" data-view="图书馆" href="../uestc-shahe/index.html?mode=walk&amp;stop=2&amp;season=autumn&amp;time=day&amp;weather=0" style="--x:0%;--row:4">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>电子科技大学 · 沙河<b> / </b>图书馆</small><strong>瀚思楼 · 图书馆正门</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="紫金港" data-view="图书馆" href="../zju-zijingang/index.html?mode=walk&amp;stop=9&amp;season=summer&amp;time=day&amp;weather=0" style="--x:50%;--row:4">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 紫金港<b> / </b>图书馆</small><strong>主图书馆 · 东门草坪</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="玉泉" data-view="图书馆" href="../zju-yuquan/index.html?mode=walk&amp;stop=4&amp;season=spring&amp;time=day&amp;weather=0" style="--x:100%;--row:4">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 玉泉<b> / </b>图书馆</small><strong>玉泉图书馆 · 正门</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="沙河" data-view="图书馆" href="../uestc-shahe/index.html?mode=inside&amp;room=沙河图书馆&amp;season=autumn&amp;time=day&amp;weather=0" style="--x:0%;--row:5">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>电子科技大学 · 沙河<b> / </b>图书馆</small><strong>沙河图书馆 · 花园阅览区</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="紫金港" data-view="图书馆" href="../zju-zijingang/index.html?mode=inside&amp;room=主图书馆&amp;season=summer&amp;time=day&amp;weather=0" style="--x:50%;--row:5">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 紫金港<b> / </b>图书馆</small><strong>主图书馆 · 中庭石阶</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="玉泉" data-view="图书馆" href="../zju-yuquan/index.html?mode=inside&amp;room=玉泉图书馆&amp;season=spring&amp;time=day&amp;weather=0" style="--x:100%;--row:5">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 玉泉<b> / </b>图书馆</small><strong>玉泉馆 · 流通借阅大厅</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="沙河" data-view="图书馆" href="../uestc-shahe/index.html?mode=inside&amp;room=四楼阅览区&amp;season=autumn&amp;time=day&amp;weather=0" style="--x:0%;--row:6">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>电子科技大学 · 沙河<b> / </b>图书馆</small><strong>沙河图书馆 · 四楼阅览区</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="紫金港" data-view="图书馆" href="../zju-zijingang/index.html?mode=inside&amp;room=观通堂&amp;season=summer&amp;time=day&amp;weather=0" style="--x:50%;--row:6">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 紫金港<b> / </b>图书馆</small><strong>主馆六楼 · 观通堂</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="玉泉" data-view="图书馆" href="../zju-yuquan/index.html?mode=inside&amp;room=报刊阅览室&amp;season=spring&amp;time=day&amp;weather=0" style="--x:100%;--row:6">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 玉泉<b> / </b>图书馆</small><strong>玉泉馆五楼 · 报刊阅览室</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="紫金港" data-view="图书馆" href="../zju-zijingang/index.html?mode=inside&amp;room=基础图书馆&amp;season=summer&amp;time=day&amp;weather=0" style="--x:0%;--row:7">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 紫金港<b> / </b>图书馆</small><strong>基础馆 · 旋梯阅览厅</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="紫金港" data-view="图书馆" href="../zju-zijingang/index.html?mode=inside&amp;room=农医图书馆&amp;season=summer&amp;time=day&amp;weather=0" style="--x:50%;--row:7">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 紫金港<b> / </b>图书馆</small><strong>农医馆 · 天窗中庭</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="紫金港" data-view="图书馆" href="../zju-zijingang/index.html?mode=inside&amp;room=晓风书屋&amp;season=summer&amp;time=day&amp;weather=0" style="--x:100%;--row:7">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 紫金港<b> / </b>图书馆</small><strong>古籍馆 · 晓风书屋</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="沙河" data-view="教学楼" href="../uestc-shahe/index.html?mode=inside&amp;room=第二教学楼&amp;season=autumn&amp;time=day&amp;weather=0" style="--x:0%;--row:8">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>电子科技大学 · 沙河<b> / </b>教学楼</small><strong>第二教学楼</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="紫金港" data-view="教学楼" href="../zju-zijingang/index.html?mode=inside&amp;room=北一教学楼&amp;season=summer&amp;time=day&amp;weather=0" style="--x:50%;--row:8">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 紫金港<b> / </b>教学楼</small><strong>北一教学楼</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="玉泉" data-view="教学楼" href="../zju-yuquan/index.html?mode=inside&amp;room=第一教学大楼&amp;season=spring&amp;time=day&amp;weather=0" style="--x:100%;--row:8">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 玉泉<b> / </b>教学楼</small><strong>第一教学大楼</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="沙河" data-view="教学楼" href="../uestc-shahe/index.html?mode=inside&amp;room=沙河主楼&amp;season=autumn&amp;time=day&amp;weather=0" style="--x:0%;--row:9">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>电子科技大学 · 沙河<b> / </b>教学楼</small><strong>沙河主楼 · 坡地教室</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="紫金港" data-view="教学楼" href="../zju-zijingang/index.html?mode=inside&amp;room=海纳苑1幢&amp;season=summer&amp;time=day&amp;weather=0" style="--x:50%;--row:9">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 紫金港<b> / </b>教学楼</small><strong>海纳苑 · 地球科学展厅</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="玉泉" data-view="教学楼" href="../zju-yuquan/index.html?mode=inside&amp;room=第三教学大楼&amp;season=spring&amp;time=day&amp;weather=0" style="--x:100%;--row:9">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 玉泉<b> / </b>教学楼</small><strong>第三教学大楼 · 八角厅</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="沙河" data-view="报告厅" href="../uestc-shahe/index.html?mode=inside&amp;room=学术报告厅&amp;season=autumn&amp;time=day&amp;weather=0" style="--x:0%;--row:10">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>电子科技大学 · 沙河<b> / </b>报告厅</small><strong>学术报告厅</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="紫金港" data-view="报告厅" href="../zju-zijingang/index.html?mode=inside&amp;room=临水报告厅（咏曼阁）&amp;season=summer&amp;time=day&amp;weather=0" style="--x:50%;--row:10">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 紫金港<b> / </b>报告厅</small><strong>临水报告厅 · 咏曼阁</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="玉泉" data-view="报告厅" href="../zju-yuquan/index.html?mode=inside&amp;room=永谦学生活动中心&amp;season=spring&amp;time=day&amp;weather=0" style="--x:100%;--row:10">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 玉泉<b> / </b>报告厅</small><strong>永谦小剧场</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="沙河" data-view="宿舍样板间" href="../uestc-shahe/index.html?mode=inside&amp;room=欣苑2幢&amp;season=autumn&amp;time=day&amp;weather=0" style="--x:0%;--row:11">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>电子科技大学 · 沙河<b> / </b>宿舍样板间</small><strong>欣苑 2 幢 · 四人间</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="紫金港" data-view="宿舍样板间" href="../zju-zijingang/index.html?mode=inside&amp;room=澄月学园5舍&amp;sample=single&amp;season=summer&amp;time=day&amp;weather=0" style="--x:50%;--row:11">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 紫金港<b> / </b>宿舍样板间</small><strong>澄月 5 舍 · 单人间</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="玉泉" data-view="宿舍样板间" href="../zju-yuquan/index.html?mode=inside&amp;room=学生23舍&amp;season=spring&amp;time=day&amp;weather=0" style="--x:100%;--row:11">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 玉泉<b> / </b>宿舍样板间</small><strong>学生 23 舍 · 双人套间</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="沙河" data-view="步行" href="../uestc-shahe/index.html?mode=walk&amp;stop=51&amp;season=autumn&amp;time=day&amp;weather=0" style="--x:0%;--row:12">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>电子科技大学 · 沙河<b> / </b>步行</small><strong>沙河西门 · 银杏校道</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="紫金港" data-view="无人机" href="../zju-zijingang/index.html?mode=air&amp;stop=123&amp;season=summer&amp;time=day&amp;weather=0" style="--x:50%;--row:12">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 紫金港<b> / </b>无人机</small><strong>中心湖西岸 · 东院折廊</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="玉泉" data-view="步行" href="../zju-yuquan/index.html?mode=walk&amp;stop=12&amp;season=spring&amp;time=day&amp;weather=0" style="--x:100%;--row:12">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 玉泉<b> / </b>步行</small><strong>教四 · 南门廊</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="沙河" data-view="步行" href="../uestc-shahe/index.html?mode=walk&amp;stop=52&amp;season=autumn&amp;time=day&amp;weather=0" style="--x:0%;--row:13">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>电子科技大学 · 沙河<b> / </b>步行</small><strong>主楼后花园 · 圆形步道</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="紫金港" data-view="步行" href="../zju-zijingang/index.html?mode=walk&amp;stop=122&amp;season=summer&amp;time=day&amp;weather=0" style="--x:50%;--row:13">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 紫金港<b> / </b>步行</small><strong>前沿研究大楼 · 东院</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="玉泉" data-view="教学楼" href="../zju-yuquan/index.html?mode=inside&amp;room=119+自习室&amp;view=study&amp;season=spring&amp;time=day&amp;weather=0" style="--x:100%;--row:13">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 玉泉<b> / </b>教学楼</small><strong>教四 · 119 自习室</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="沙河" data-view="教学楼" href="../uestc-shahe/index.html?mode=inside&amp;room=微固楼&amp;view=board&amp;season=autumn&amp;time=day&amp;weather=0" style="--x:0%;--row:14">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>电子科技大学 · 沙河<b> / </b>教学楼</small><strong>微固楼 · PN 结演示</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="紫金港" data-view="教学楼" href="../zju-zijingang/index.html?mode=inside&amp;room=惟学长廊&amp;view=upper&amp;season=summer&amp;time=day&amp;weather=0" style="--x:50%;--row:14">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 紫金港<b> / </b>教学楼</small><strong>西一至西二 · 惟学长廊三楼</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="玉泉" data-view="教学楼" href="../zju-yuquan/index.html?mode=inside&amp;room=119+自习室&amp;view=cafe&amp;season=spring&amp;time=day&amp;weather=0" style="--x:100%;--row:14">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 玉泉<b> / </b>教学楼</small><strong>教四 · 麦思威咖啡吧</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="沙河" data-view="宿舍样板间" href="../uestc-shahe/index.html?mode=inside&amp;room=北区宿舍12栋&amp;sample=triple&amp;view=desk&amp;season=autumn&amp;time=day&amp;weather=0" style="--x:0%;--row:15">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>电子科技大学 · 沙河<b> / </b>宿舍样板间</small><strong>北区 12 栋 · 三人间</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="紫金港" data-view="宿舍样板间" href="../zju-zijingang/index.html?mode=inside&amp;room=青溪1、2舍&amp;view=desk&amp;season=summer&amp;time=day&amp;weather=0" style="--x:50%;--row:15">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 紫金港<b> / </b>宿舍样板间</small><strong>青溪 1、2 舍 · 五人间</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="玉泉" data-view="宿舍样板间" href="../zju-yuquan/index.html?mode=inside&amp;room=学生8舍&amp;view=balcony&amp;season=spring&amp;time=day&amp;weather=0" style="--x:100%;--row:15">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 玉泉<b> / </b>宿舍样板间</small><strong>学生 8 舍 · 阳台外的校园</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="沙河" data-view="宿舍样板间" href="../uestc-shahe/index.html?mode=inside&amp;room=北区宿舍13栋&amp;sample=six&amp;view=bunk&amp;season=autumn&amp;time=day&amp;weather=0" style="--x:0%;--row:16">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>电子科技大学 · 沙河<b> / </b>宿舍样板间</small><strong>北区 13 栋 · 六人间上铺</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="紫金港" data-view="宿舍样板间" href="../zju-zijingang/index.html?mode=inside&amp;room=丹阳1舍&amp;view=bunk&amp;season=summer&amp;time=day&amp;weather=0" style="--x:50%;--row:16">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 紫金港<b> / </b>宿舍样板间</small><strong>丹阳 1 舍 · 上下铺</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="玉泉" data-view="宿舍样板间" href="../zju-yuquan/index.html?mode=inside&amp;room=学生7舍&amp;view=bunk&amp;season=spring&amp;time=day&amp;weather=0" style="--x:100%;--row:16">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 玉泉<b> / </b>宿舍样板间</small><strong>学生 7 舍 · 从上铺看寝室</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="沙河" data-view="食堂" href="../uestc-shahe/index.html?mode=walk&amp;stop=10&amp;trail=life&amp;season=autumn&amp;time=day&amp;weather=0" style="--x:0%;--row:17">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>电子科技大学 · 沙河<b> / </b>食堂</small><strong>阳光餐厅 · 从广场走进来</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="紫金港" data-view="食堂" href="../zju-zijingang/index.html?mode=walk&amp;stop=16&amp;trail=life&amp;season=summer&amp;time=day&amp;weather=0" style="--x:50%;--row:17">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 紫金港<b> / </b>食堂</small><strong>学生大食堂 · 一楼西侧</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+          <a data-campus="玉泉" data-view="食堂" href="../zju-yuquan/index.html?mode=walk&amp;stop=35&amp;trail=life&amp;season=spring&amp;time=day&amp;weather=0" style="--x:100%;--row:17">
+            <span class="photo" aria-hidden="true"></span>
+            <span class="caption"><small>浙江大学 · 玉泉<b> / </b>食堂</small><strong>四食堂 · 从木桌旁看餐窗</strong></span>
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+  </section>
+
+  <section id="walks" aria-label="步行路线" hidden>
+    <nav id="walk-tabs" aria-label="选择步行主题">
+      <a href="#walks" id="rooms-walk">楼内参观</a>
+      <a href="#walks?trail=grounds" id="open-walk">沿途风景</a>
+      <a href="#walks?trail=courts" id="court-walk">庭院漫步</a>
+      <a href="#walks?trail=life" id="life-walk">校园生活</a>
+    </nav>
+    <div class="walk-note">
+      <p id="walk-intro">点站名选起点。到楼前点门进去，出来后点“下一站”，最后可走回起点。</p>
+      <p><kbd>I</kbd> 进出楼　<kbd>V</kbd> 下一站 / 停步　<kbd>U</kbd> 起飞 / 返航</p>
+    </div>
+    <div id="walk-cards" class="walk-cards"></div>
+    <div id="ground-cards" class="walk-cards" hidden></div>
+    <div id="court-cards" class="walk-cards" hidden></div>
+    <div id="life-cards" class="walk-cards" hidden></div>
+    <p id="walk-loading" role="status">正在读取步行路线…</p>
+  </section>
+
+  <section id="flights" aria-label="空中路线" hidden>
+    <div class="walk-note">
+      <p>左右滑动实机图或选起飞点。巡航中可拖动接管，点「到访」落地步行。</p>
+      <p><kbd>V</kbd> 巡航 / 暂停　<kbd>G</kbd> 到访　<kbd>U</kbd> 返航</p>
+    </div>
+    <div id="flight-cards"></div>
+    <p id="flight-loading" role="status">正在读取空中路线…</p>
+  </section>
+
+  <section id="directory" aria-label="楼栋目录" hidden>
+    <div id="build-filters" role="search" aria-label="按校区、类型或楼名筛选">
+      <label id="keyword-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></svg>
+        <input type="search" id="q" aria-label="搜楼名、楼号或房型" placeholder="搜楼名、楼号或房型" maxlength="72" autocomplete="off">
+      </label>
+      <label><span>校区</span><select id="school" aria-label="选择校区">
+        <option value="">全部校区</option><option value="s">沙河</option><option value="p">紫金港</option><option value="y">玉泉</option>
+      </select></label>
+      <label><span>类型</span><select id="kind" aria-label="选择类型">
+        <option value="">全部类型</option><option value="classroom">教学与讲堂</option><option value="library">图书馆</option><option value="dorm">宿舍</option>
+      </select></label>
+      <button id="clear-buildings" type="button">清空</button>
+    </div>
+    <div id="dorm-tools" role="group" aria-label="宿舍样板间条件" hidden>
+      <label><span>人数</span><select id="beds" aria-label="样板间人数">
+        <option value="">全部房型</option><option value="1">单人间</option><option value="2">双人间</option><option value="3">三人间</option><option value="4">四人间</option><option value="5">五人间</option><option value="6">六人间</option>
+      </select></label>
+      <label><span>设施</span><select id="facility" aria-label="样板间设施">
+        <option value="">全部设施</option><option value="balcony">带阳台</option><option value="laundry">洗衣房</option><option value="private">室内卫浴</option><option value="shared">楼层卫浴</option><option value="suite">套内共用卫浴</option>
+      </select></label>
+      <small>只筛选游戏样板间，点楼名进入所选房型。实际住宿以学校安排为准。</small>
+    </div>
+    <div id="building-intro">
+      <h2>楼内参观<span id="number" role="status" aria-live="polite"></span></h2>
+      <p>点楼名进楼，也可在门前步行或环绕航拍。</p>
+    </div>
+    <div id="build-list"></div>
+    <p id="busy" role="status">正在读取校区目录…</p>
+  </section>
+</main>
+<footer>
+  <p>画面来自游戏。室内为参观示意，宿舍仅展示样板间。浏览器后退可返回本页。</p>
+  <a href="https://www.openstreetmap.org/copyright">地图数据 © OpenStreetMap 贡献者</a>
+</footer>
+<script src="places.js"></script>
+<script src="flyover.js"></script>
+<script src="visits.js"></script>
+</body>
+</html>

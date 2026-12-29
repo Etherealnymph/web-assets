@@ -97,3 +97,89 @@ button[aria-controls$='-choices'] svg {
     display: none;
   }
 }
+
+.weather-picker.climate-panel {
+  width: min(23.5rem, 100% - 14px);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.4rem;
+  padding: 0.8rem;
+  max-height: calc(100% - 16px);
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.climate-panel h3 {
+  margin: 0.16rem 0.32rem 0.05rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  line-height: 1.22;
+  letter-spacing: 0.1em;
+  font-weight: 580;
+}
+.climate-panel kbd {
+  border: 1px solid var(--line);
+  padding: 0 0.25rem;
+  border-radius: 0.26rem;
+  font:
+    550 0.74rem/1.34 ui-monospace,
+    monospace;
+  opacity: 0.84;
+}
+.climate-panel .climate-row,
+.climate-panel .sky-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.23rem;
+}
+.climate-panel .climate-row {
+  padding: 0.19rem;
+  border-radius: 0.83rem;
+  background: var(--tint);
+}
+.climate-panel .climate-row button {
+  padding: 0.2rem 0.1rem;
+  border: 0;
+  border-radius: 0.68rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  background: transparent;
+  color: inherit;
+  min-height: 2.55rem;
+  width: auto;
+  min-width: 0;
+  box-shadow: none;
+}
+.climate-panel .climate-row button:hover {
+  background: var(--tint);
+}
+.climate-panel .climate-row button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+.climate-panel .sky-row button[data-sky] {
+  font-size: 0.81rem;
+  min-height: 3.51rem;
+  min-width: 0;
+}
+@media (min-width: 560px) {
+  .weather-picker.climate-panel {
+    width: min(26rem, 100% - 16px);
+  }
+  .climate-panel .sky-row {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+@media (max-height: 420px) {
+  .weather-picker.climate-panel {
+    gap: 0.13rem;
+    padding: 0.35rem 0.6rem;
+  }
+  .climate-panel .climate-row button {
+    min-height: 2.09rem;
+  }
+  .climate-panel .sky-row button[data-sky] {
+    min-height: 2.88rem;
+    gap: 0.09rem;
+  }
+}

@@ -156,6 +156,12 @@ svg {
   z-index: -2;
   pointer-events: none;
 }
+[data-preview] .intro {
+  background: transparent;
+}
+[data-preview] .poster {
+  opacity: 0;
+}
 .intro:after {
   content: '';
   position: absolute;

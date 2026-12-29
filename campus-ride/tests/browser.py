@@ -297,7 +297,7 @@ def check(browser, folder):
                 id=folder,
                 channel="stable",
                 platform="web",
-                version="1.0.1",
+                version="1.10.0",
                 date="2026-12-27",
                 note="Test",
             ),
@@ -308,9 +308,7 @@ def check(browser, folder):
     loc("[data-update]").click()
     p.wait_for_selector("[data-result] a")
     assert (
-        loc("[data-result] a")
-        .get_attribute("href")
-        .endswith("/" + folder + "/index.html")
+        loc("[data-result] a").get_attribute("href").endswith("/" + folder + "/index.html")
     )
     ctx.set_offline(True)
     ctx.unroute("**/*", mock)
@@ -442,8 +440,9 @@ def mobile(browser, folder):
         go("return")
         mode("walk")
         go("map")
-        loc('[data-chapter="2"]').tap()
-        loc("#visits button").last.tap()
+        destination, name = p.evaluate("Campus.rooms(site)[0].slice(0, 2)")
+        loc(f'[data-chapter="{destination}"]').tap()
+        loc(f'#visits button[data-place="{name}"]').tap()
         mode("inside")
         go("seat")
         go("lamp")
@@ -473,5 +472,6 @@ if __name__ == "__main__":
             for entry in opt.folders or FOLDERS:
                 check(b, entry)
         if not opt.desktop_only:
-            mobile(b, "zhuhai-no1")
+            for entry in opt.folders or ["zhuhai-no1"]:
+                mobile(b, entry)
         b.close()
