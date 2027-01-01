@@ -78,12 +78,15 @@ def walk(browser,folder,dest,weather):
             fly("lawn",31)
             move("w","[1]>26.87")
             snap("rocks")
+            # Keep a clear aisle between the sign and the rock in both directions.
+            assert abs(p.evaluate(loc)[0]-15.48)<.22,p.evaluate(loc)
             move("d","[0]<12.05")
             move("w","[1]>34.04")
             snap("south")
             move("a","[0]>18.88")
             move("s","[1]<26.64")
             move("d","[0]<15.56")
+            assert abs(p.evaluate(loc)[0]-15.48)<.45,p.evaluate(loc)
             move("s","[1]<22.42")
             snap("back")
             assert dist(p.evaluate(loc),[15.48,22.23])<1.13

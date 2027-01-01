@@ -51,6 +51,8 @@ Walk from the study area to the garden at [Shahe](../uestc-shahe/index.html?mode
 
 [Guanlan homepage](https://etherealnymph.github.io/web-projects/)
 
+[Zhuhai No. 1 High School](../zhuhai-no1/README_en.md) has four walks, a [24-stop flight](../zhuhai-no1/index.html?mode=air&trail=sky&stop=0) and a 14-stop ride of 2.48 km. [Walk from Lide I to room 201](../zhuhai-no1/index.html?mode=inside&room=立德楼①&to=201). Press **V** for a cutaway, **Page Up / Down** to take the stairs and **Shift + I** to walk to an exit. The [floor index](../zhuhai-no1/FLOORS.md) covers 121 levels in 29 buildings. In the [fifth-floor corridor](../zhuhai-no1/index.html#pin=36/5/c2), press **N** to walk to the opposite end and again to return. See the [dedicated build guide](../zhuhai-no1/tools/README_en.md) for asset verification.
+
 <a name="children"></a>
 
 ## Subprojects and entry points

@@ -32,26 +32,69 @@
 
 [查看目录](https://github.com/Etherealnymph/web-assets/tree/main/campus-ride/tests)
 
-<details>
-<summary>工程文件 · 17</summary>
+## 复查步行与航拍
 
+从本目录运行。需要 Python、Playwright 和 Chromium。默认不保存截图。
+
+```powershell
+python -B pool.py --campus uestc-shahe
+node ../../zhuhai-no1/tests/traverse.cjs --all
+node ../../zhuhai-no1/tests/guide.cjs --both --passages
+python -B ../../zhuhai-no1/tests/anchors.py
+python -B ../../zhuhai-no1/tests/views.py
+python -B grounds.py --campus zhuhai-no1 --trail courts
+python -B flyovers.py --campus zhuhai-no1 --full
+```
+
+[珠海一中逐层清单](../../zhuhai-no1/FLOORS.md)覆盖 29 栋建筑、121 个楼层、52 组楼梯、491 段过道和 15 组连廊。模型采用独立的多层通行表。完整的坐标、双向引路、实际浏览器落点和场景检查见[本校验证说明](../../zhuhai-no1/tools/README_cn.md)。
+
+[grounds.py](grounds.py) 可用 `--trail grounds`、`courts`、`life` 或 `rooms` 分别走完四条回路。未指定校区时沿用沙河、紫金港、玉泉三校区。
+
+`python -B flyovers.py --camera DIR --atlas FILE.webp` 会用游戏的 P 键拍完三校区 60 个机位，并用 Pillow 按巡航顺序拼成一张 WebP 图。请先在临时目录检查结果，再替换 [flights.webp](../flights.webp)。珠海一中的 24 个机位在本校单独巡航。
+
+<details>
+<summary>工程文件 · 36</summary>
+
+- [agri.py](agri.py)
 - [browser.py](browser.py)
+- [bunks.py](bunks.py)
 - [circuits.py](circuits.py)
 - [clearance.js](clearance.js)
 - [clearance.py](clearance.py)
 - [connections.py](connections.py)
+- [courts.py](courts.py)
+- [dining.py](dining.py)
 - [directory.py](directory.py)
 - [entries.py](entries.py)
+- [flyovers.py](flyovers.py)
+- [foothill.py](foothill.py)
+- [forecourts.py](forecourts.py)
+- [frames.py](frames.py)
+- [grounds.py](grounds.py)
 - [interiors.py](interiors.py)
 - [itinerary.py](itinerary.py)
 - [journey.py](journey.py)
 - [lake.py](lake.py)
+- [lectures.py](lectures.py)
+- [traverse.cjs](../../zhuhai-no1/tests/traverse.cjs)
+- [guide.cjs](../../zhuhai-no1/tests/guide.cjs)
+- [exit.cjs](../../zhuhai-no1/tests/exit.cjs)
+- [views.py](../../zhuhai-no1/tests/views.py)
+- [anchors.py](../../zhuhai-no1/tests/anchors.py)
+- [passage.py](passage.py)
 - [patrol.py](patrol.py)
+- [pool.py](pool.py)
 - [ramble.py](ramble.py)
+- [rare.py](rare.py)
+- [residences.py](residences.py)
 - [seasons.py](seasons.py)
+- [stacks.py](stacks.py)
 - [tours.py](tours.py)
+- [trails.py](trails.py)
 - [updates.py](updates.py)
 - [weather.py](weather.py)
+- [weixue.py](weixue.py)
+- [wings.py](wings.py)
 
 </details>
 

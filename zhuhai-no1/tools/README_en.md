@@ -4,10 +4,10 @@
   <a href="https://github.com/Etherealnymph/web-assets/tree/main/zhuhai-no1/tools"><img src="../../campus-ride/mark.svg" alt="Zhuhai No. 1 High School · Project tools" width="96"></a>
 </p>
 
-<h1 align="center">Zhuhai No. 1 High School · Project tools</h1>
+<h1 align="center">Zhuhai No. 1 · Build and verification</h1>
 
 <p align="center">
-  <strong>Locate the scripts for resource preparation, builds and checks. Review input and output paths before running them.</strong>
+  <strong>Rebuild the supplied school and test its geometry, walking routes and browser views.</strong>
 </p>
 
 <p align="center">
@@ -30,16 +30,57 @@
 
 </div>
 
-[Source folder](https://github.com/Etherealnymph/web-assets/tree/main/zhuhai-no1/tools)
+## Rebuild from the supplied model
 
-<details>
-<summary>Project files · 3</summary>
+Run the commands from `web-assets/zhuhai-no1`. The tour already contains its runtime assets. The example builds a separate copy in a new temporary directory.
 
-- [plan.py](plan.py)
-- [return.json](return.json)
-- [ride.py](ride.py)
+The build was tested on Windows with Python 3.13 and Node.js 24. See [requirements.txt](revision/requirements.txt). [rebuild.py](revision/rebuild.py) reads the designated GLB inside the Blender V2.1 archive in `zh1z.zip`, or the identical GLB supplied directly. It checks the source hash because the edits depend on that file's mesh indices. Lettering uses local `simkai.ttf`, `timesbd.ttf` and `simhei.ttf` fonts. Set `CAMPUS_SCRIPT`, `CAMPUS_SERIF` and `CAMPUS_FONT` for alternate local paths. Font changes can affect the mesh and digest.
 
-</details>
+```powershell
+$work = Join-Path $env:TEMP ("zh1z-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $work | Out-Null
+$src = Join-Path $env:USERPROFILE 'Downloads\zh1z.zip'
+$glb = Join-Path $work 'school.glb'
+$out = Join-Path $work 'assets'
+python -m pip install -r tools/revision/requirements.txt
+python -B tools/revision/rebuild.py $src $glb
+node tools/pack.mjs $glb "--out=$out"
+node tests/model.mjs $glb $out
+node tools/supports.mjs $glb assets/ride.js "$out/supports.js"
+node tools/clearance.mjs $glb assets/ride.js "$out/supports.js"
+Get-FileHash -Algorithm SHA256 -LiteralPath $glb
+```
+
+[pack.mjs](pack.mjs) writes geometry and materials. [ground.mjs](ground.mjs) samples stacked surfaces. [links.mjs](links.mjs) connects regions and identifies obstructions near landing positions. [model.mjs](../tests/model.mjs) compares winding, faces, textures, transforms and normals against the rebuilt GLB. It cannot establish identity with the online edition.
+
+Keep [campus.js](../assets/campus.js), [finishes.js](../assets/finishes.js), [walking.js](../assets/walking.js) and [supports.js](../assets/supports.js) together. Check the GLB hash against `revision` in [outline.js](../outline.js). If it differs, review source changes and fonts, then recheck the room, door, stair and section data before replacing a set.
+
+## Verify the local tour
+
+The first four commands use Node. Browser tests use Python Playwright and Chromium. Install them with `python -m pip install playwright Pillow` and `python -m playwright install chromium` in the development environment.
+
+```powershell
+$log = Join-Path $env:TEMP 'zh1z-traversal.json'
+node tests/traverse.cjs --all "--report=$log"
+node tests/report.cjs $log
+node tests/guide.cjs --both --passages
+node tests/exit.cjs --all
+python -B tests/approaches.py
+python -B tests/approaches.py --touch
+python -B tests/anchors.py
+python -B tests/views.py
+python -B ../campus-ride/tests/clearance.py zhuhai-no1
+python -B ../campus-ride/tests/browser.py zhuhai-no1
+python -B ../campus-ride/tests/journey.py zhuhai-no1
+```
+
+- [traverse.cjs](../tests/traverse.cjs) exercises doors, stairs, bridges and corridors in both directions. The full pass also walks from the south gate to each room door. [report.cjs](../tests/report.cjs) verifies [FLOORS.md](../FLOORS.md) and writes it with `--write`.
+- [guide.cjs](../tests/guide.cjs) replays stairs at three time steps. With `--passages` it also follows all 491 passages in both directions, for a combined 4,020 runs. [exit.cjs](../tests/exit.cjs) leaves each destination on foot. [anchors.py](../tests/anchors.py) checks viewpoints, seating, bunks, the floor selector and passage controls on desktop and touch screens. [views.py](../tests/views.py) renders each section and opens every floor link. Both browser tests accept `--photos DIR`.
+- With the matching public [room](https://github.com/revalue-o/zh1z-campus/blob/main/src/rooms.json) and [route](https://github.com/revalue-o/zh1z-campus/blob/main/src/routes.json) files, run `node tests/survey.cjs /path/to/rooms.json /path/to/routes.json` for the independent coordinate checks. See [sources](../SOURCES.md).
+- Install SciPy and run `python -B tools/ride.py` to rebuild `assets/ride.js` from [ride.py](ride.py) and [return.json](return.json). After changing the track or mesh, rebuild [supports.js](../assets/supports.js) with [supports.mjs](supports.mjs). Run [clearance.mjs](clearance.mjs) to check the camera, running surfaces, ties and columns. The test excludes intentional footing contact and does not assess real structural safety.
+- [approaches.py](../tests/approaches.py) replays all 36 entrance paths, crosses the arch in both directions, climbs to the sports hall from the library, and checks the two wings and track visibility with browser controls.
+- The district uses the original full OSM plan. Use [plan.py](plan.py) to write a complete plan to a temporary directory, then run `python -B tools/district.py "$work/plan.js"`. This clips the school and the two parking aprons. The packaged `assets/plan.js` holds only the in-school footprints for preliminary clearance checks.
+- `python -B tools/posters.py --out "$work" --tile "$work/home.webp"` renders the cover, eight-view preview and home thumbnail. Keep the source archive, GLB files, reports and trial pictures outside the published directory.
 
 <a name="stars"></a>
 

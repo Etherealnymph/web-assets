@@ -542,6 +542,26 @@
     }
     life(B, actors.concat(ctx.actors), F, G)
   }
+  // An imported school mesh owns its own floors, doors and vegetation.
+  // Draw just the clipped exterior with an independent planting mask.
+  function surroundings(world, site, path, db) {
+    const B = new Draw(world)
+    const F = new Ground(site.backdrop || [-755, -1002, 861, 659], 0.65)
+    const G = new Grove(B, path, F, site)
+    const ctx = {
+      world, site, path, db, B, F, G, zh: site.zh,
+      S: { skipBlock: () => false }, rnd: rng(87694),
+    }
+    if (!world.hills) Campus.relief(world)
+    landscape(ctx)
+    generic(ctx)
+    B.flush()
+    F.read()
+    F.free()
+    verges(ctx)
+    G.draw()
+    return G.trees.length
+  }
   async function build(world, site, report, S) {
     const db = window.CampusPlan,
       B = new Draw(world),
@@ -580,5 +600,5 @@
     rails(B, path, F, site)
     return { path, field: F, trees: G.trees.length, db }
   }
-  Object.assign(Campus, { build, routeLine, streetLight, footprint, lanes })
+  Object.assign(Campus, { build, surroundings, routeLine, streetLight, footprint, lanes })
 })()

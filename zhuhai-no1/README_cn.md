@@ -7,7 +7,7 @@
 <h1 align="center">凤凰山下 · 珠海一中</h1>
 
 <p align="center">
-  <strong>绕梅华西路校本部一圈，去格致楼和立德楼看看。</strong>
+  <strong>从格致楼双塔走进教室，沿立德楼的楼梯和连廊换楼，再到厚德楼旁看夕阳。</strong>
 </p>
 
 <p align="center">
@@ -37,74 +37,83 @@
 
 ## 从这里开始
 
-沿 14 站线路熟悉校园，预约下车后从校门步行，再用无人机环绕格致楼。原速一圈约 2 分 33 秒。
+[打开本地校园](index.html) · [站在南门](index.html#walk=gateStone) · [厚德楼②阶梯教室](index.html#hd2Lecture) · [报告厅观众席](index.html#hallSeats) · [逐层直达清单](FLOORS.md)
 
-[步行](https://etherealnymph.github.io/web-assets/zhuhai-no1/index.html?mode=walk) · [无人机](https://etherealnymph.github.io/web-assets/zhuhai-no1/index.html?mode=air) · [原项目说明](#reference)
+将本目录和同级的 [campus-ride](../campus-ride/README_cn.md) 放在一起。用支持 WebGL 2 的新版浏览器打开 `index.html`。电脑和触屏都能用。模型和贴图随页面加载，游览时无需安装程序或解压模型包。
 
-<a name="children"></a>
+**从一楼走到教室。** 在封面点「选楼参观」，选「立德楼①」和一层的端部楼梯，再点「直接前往」。也可以[直接站到 02 号梯口](index.html?stair=2&floor=1)。向前走，上半层后在平台折返，走完另一跑。二层按 **V**，点「201 教室」和「步行前往」。靠近座位按 **E** 坐下，再按一次起身。
 
-## 子项目与独立入口
+**从楼上去另一栋。** 在[立德楼③连廊转角](index.html#lideCorner)打开「楼层图」，切换到立德楼②，选择同层的教室。剖面会画出路线。点「步行前往」沿路走，用方向摇杆或 WASD 随时接管。换到「直接前往」会立即到达选中的位置。
 
-| 项目 | 用途 | README | 入口 |
-| --- | --- | --- | --- |
-| **Zhuhai No. 1 High School · 工程工具<br>`tools`** | 根据脚本名称找到资源准备、构建与检查入口。运行前核对输入文件和输出目录。 | [中文](tools/README_cn.md) · [EN](tools/README_en.md) | [文件](https://github.com/Etherealnymph/web-assets/tree/main/zhuhai-no1/tools) |
-| **凤凰山下 · 珠海一中 · 路线与场景** | 对照路线、校园布局与地形文件，沿途核对站点和转弯位置。 | [中文](assets/README_cn.md) · [EN](assets/README_en.md) | [打开](https://etherealnymph.github.io/web-assets/zhuhai-no1/) |
+**从北门进报告厅。** 在[直梯下口](index.html#pin=68/1/4)向前走，或按 **Page Up** 到[上口](index.html#pin=68/1/5)。沿后廊从两扇门任选一扇进入观众席，顺着座椅两边的过道下到台前。两处梯口同属一层，**Page Down** 可以带你回到门厅。
 
-<a name="reference"></a>
+**走过一整条走廊。** 到[艺体楼五层中央走廊](index.html#pin=36/5/c2)，按 **N** 或点「走过道」。走到尽头后选「走回去」，也可随时用摇杆或 **WASD** 接管。按 **V**，在房间列表下方选择过道，金线会标出通道和拐点。还可试试[笃行楼三楼的梯厅转角](index.html#pin=219/3/c3)和[报告厅后廊](index.html#pin=68/1/a1)。
 
-<details>
-<summary>工程详解与使用记录</summary>
+**对照同一视角。** 在封面选「选楼参观 → 楼梯与视角 → 校园视角」，输入楼名或 `#hd2Lecture`。可搜 151 个取景点。另一个标签列出 52 组楼梯。楼层图可旋转、俯视、拖动、滚轮或双指缩放，也可点可走地面选点。
 
-[开始参观](index.html) · [校门步行](index.html?mode=walk) · [放飞无人机](index.html?mode=air) · [环绕格致楼](index.html?mode=air&stop=1&orbit=1) · [立德楼](index.html?mode=inside&room=立德楼) · [尚德楼](index.html?mode=inside&room=尚德楼) · [全部景点](https://etherealnymph.github.io/web-projects/portal/sights.html)
+[![八个实机视角，含楼梯、教室、双塔连廊、宿舍、图书馆、阶梯教室与报告厅](assets/visit.jpg)](FLOORS.md)
 
-[![凤凰山下实机画面](assets/cover.jpg)](index.html)
+## 楼内参观
 
-从梅华西路正门沿中轴穿过格致楼双塔，在创美园上方转弯。经过田径场、歼五战机陈列和胜券在握广场后，从格致楼西侧绕回正门。全线 **14 站，约 2.61 公里**，原速每圈约 2 分 33 秒。
+| 从哪里出发 | 沿途看点 |
+| --- | --- |
+| [立德楼①到 201](index.html?mode=inside&room=立德楼①&to=201) · [立德楼②办公室](index.html#office) | 从门厅上楼，检查梯口、前后门与桌椅间距。 |
+| [厚德楼②](index.html#hd2Lecture) · [三拱门顶](index.html#archTop) | 阶梯教室、斜向排桌、端头教室、五楼露台与三层拱廊。 |
+| [博物馆首层](index.html#exhibit) · [笃行楼](index.html?mode=inside&room=笃行楼) | 弧窗展厅、柱廊、地图墙、校医室及水池。 |
+| [至明楼阳台](index.html#dormDeck) · [至明楼内院](index.html#quadstairs) | 门楼上方的平台、回转梯、宿舍内廊和上下铺。 |
+| [梦想剧场入口](index.html#theater) · [舞台](index.html#dreamStage) · [报告厅主席台](index.html#hallStage) | 看池座、楼座、后厅和报告厅两个出入口。 |
+| [艺体楼训练厅](index.html#artsHall) · [羽毛球馆](index.html#badminton) · [钟楼北窗](index.html#lookout) | 从[一楼梯口](index.html#artsStairs)沿窗边折返上楼，途经空室走廊，到七楼沿木地板走到 7 号场。 |
 
-## 怎么玩
+[逐栋清单](FLOORS.md)按 29 栋楼、121 个可选楼层编排。至美楼⑤和⑥共用一套楼层。公开目录的 549 个房间与原包保留的 75 个艺体楼空室分开统计。房号用于导览，实际校内编号可能不同。
 
-点“上车”，再点“开始”或按空格发车。空格也能暂停，**N** 在默认循环和单圈之间切换，**X** 结束。点速度选择随坡变速或目标时速，按 **+ / −** 调整。弯道缓速会在急转前减速，关闭后可严格定速。拖动环顾，**R** 回正。
+## 如何操作
 
-- **停站**　行驶中按 **G** 预约下一站，再按一次取消。到站前逐渐减速，停稳后自动切到步行。步行时按 G 回到列车。**Shift + G** 可在附近就地下车。
-- **线路**　C 选本校区、全部六区或按顺序自选跨校区环线。各校区行驶一圈后虚拟换乘。跨区时保留所选校区的同级目录。
-- **天气与季节**　点天气图标组合时段、季节和天气。J 选清晨、白天、黄昏或夜晚，H 换季，Y 轮换七种天气。晚霞和星夜会一并切换时段。
-- **步行**　WASD 移动，Shift 快走。触屏用左侧摇杆和右侧拖动。按 M 选地标或任意可走的地面，可请求指路、直接步行或从附近乘车。指路后按 V 沿路走，WASD 或摇杆随时接管。
-- **室内**　走近立德楼或尚德楼按 I，或用上方链接进入。E 就座，L 换板书，K 开关灯。阅览室可坐下翻阅导览册，点左页回看，点右页或按 L 往后翻。起身后按 I 出楼。
-- **空中**　按 U 放飞或返航。E / Q 升降，T 俯视，G 在下方可步行区域落地。打开地图选择地标，点无人机图标可对准建筑。按 O 开关环绕，拖动或推杆接管。
-- **留影**　P 保存照片，Z 隐藏界面，B 开关配乐，? 查看设置和帮助。可在设置中切换拍照分辨率。
+| 场景 | 键盘和触屏 |
+| --- | --- |
+| 乘车 | 点「登上过山车」，空格启停。点速度面板选变速或定速，按 **+ / −** 微调。**N** 切换循环和单圈，**X** 结束乘车。 |
+| 看向哪里 | 拖动环顾，**R** 回正。速度面板里的「平稳导览」看向沿途地标，「稳定前视」朝着行驶方向，「随坡俯仰」跟随坡度，「电影运镜」带转头和变焦。 |
+| 下车 | **G** 预约下一站减速停车，再按取消。**Shift + G** 在附近下车。步行时 **G** 回到列车。**C** 选单校或跨校环线。 |
+| 步行 | **WASD** 移动，**Shift** 快走。触屏左手推摇杆、右手拖动环顾。**M** 查找地标、指路或选游览路线。 |
+| 找入口 | 步行时按 **M** 搜「主楼」或「体育馆」，点「走到门口」。沿路走到入口后按 **W** 进楼。途中用方向键环顾，按 **WASD** 或推摇杆可接管行走。 |
+| 进出建筑 | 从开口直接走入，也能点入口或在门边按 **I**。室内 **I** 直接出楼，**Shift + I** 或楼层图里的「步行出楼」沿路走到出口。 |
+| 楼内 | **V** 打开楼层图，**Page Up / Page Down** 沿楼梯上楼或下楼。**N** 沿选中的过道往返，**L** 去附近梯口或门口，**Esc** 取消引路。**E** 就座或起身，宿舍 **X** 上下床，**K** 切换照明。 |
+| 无人机 | **U** 起飞或返航，**E / Q** 升降，**T** 俯视，**O** 环绕，**G** 在下方可步行区域落地。 |
+| 环境和留影 | **Y** 换天气，**J** 换时段，**H** 换季。**P** 拍照，**Z** 隐藏界面，**F** 全屏，**B** 开关配乐，**/** 打开设置。 |
 
-## 沿线地标
+## 步行、航拍与乘车
 
-点击时间可以在该段上车，打开后按空格出发。点击地名可以直接步行。地图采用本地坐标，方向随建筑主轴调整。
-
-| 乘车时间 | 步行入口 | 看点 |
+| 游览路线 | 站数 | 约长 |
 | --- | --- | --- |
-| [00:00](index.html?mode=ride&t=0) | [梅华西路正门](index.html?mode=walk&stop=0) | 站在梅华西路一侧，隔着校名墙望向双塔。 |
-| [00:04.9](index.html?mode=ride&t=4.9) | [格致楼](index.html?mode=walk&stop=1) | 绕过题字石。左塔写着“从善创美”，右塔写着“乐学求真”。 |
-| [00:15.3](index.html?mode=ride&t=15.3) | [立德楼与尚德楼](index.html?mode=walk&stop=2) | 两列教学楼分立中轴两边，北侧有三孔拱廊。 |
-| [00:20.6](index.html?mode=ride&t=20.6) | [创美园](index.html?mode=walk&stop=3) | 走近池塘，沿踏石看树荫下的状元亭。 |
-| [00:29.4](index.html?mode=ride&t=29.4) | [创美泉](index.html?mode=walk&stop=4) | 沿小广场前往厚德楼和图书馆。 |
-| [00:33](index.html?mode=ride&t=33) | [厚德楼与图书馆](index.html?mode=walk&stop=5) | 这里的建筑顺着北部地块的边缘转了一个角度。 |
-| [00:36.75](index.html?mode=ride&t=36.75) | [体育馆](index.html?mode=walk&stop=6) | 体育馆位于校区北端，南面是小球场。 |
-| [00:49.3](index.html?mode=ride&t=49.3) | [西侧林荫路](index.html?mode=walk&stop=7) | 沿着校园西侧的树荫往教学区走。 |
-| [01:02.2](index.html?mode=ride&t=62.2) | [梦想剧场](index.html?mode=walk&stop=8) | 从剧场前的通道可走到敦行楼。 |
-| [01:09](index.html?mode=ride&t=69) | [田径场](index.html?mode=walk&stop=9) | 踏上红色跑道，西侧能看到看台和教学区。 |
-| [01:25](index.html?mode=ride&t=85) | [歼五战机陈列](index.html?mode=walk&stop=10) | 田径场西北角陈列着一架歼五战机。 |
-| [01:36](index.html?mode=ride&t=96) | [乐学园](index.html?mode=walk&stop=11) | 从校名石旁折回，在绿荫里向教学区望去。 |
-| [02:01.5](index.html?mode=ride&t=121.5) | [胜券在握广场](index.html?mode=walk&stop=12) | 广场中央的手握书卷雕塑正对教学楼与回廊。 |
-| [02:16](index.html?mode=ride&t=136) | [格致楼西侧](index.html?mode=walk&stop=13) | 在西侧步道回看格致楼，转过弯就能看见校门。 |
+| [南门、双塔与耕读园](index.html?mode=walk&trail=grounds&stop=0) | 10 | 1.23 公里 |
+| [厚德楼与图书馆外廊](index.html?mode=walk&trail=courts&stop=4) | 9 | 0.41 公里 |
+| [从教学楼到梦想剧场](index.html?mode=walk&trail=rooms&stop=38) | 9 | 0.66 公里 |
+| [宿舍区、饭堂与球场](index.html?mode=walk&trail=life&stop=20) | 10 | 0.45 公里 |
+| [无人机巡航](index.html?mode=air&trail=sky&stop=0) | 24 | 水平约 2.32 公里，含升降约 2.47 公里 |
 
-## 文件和数据
+乘车时能看到双轨、横枕和支架。下车、进楼或放飞无人机时会隐藏整条轨道。过山车一圈 **14 站，约 2.48 公里**，原速约 2 分 29 秒。点时间开始乘车，点地名从地面出发。停车、弯道缓速和跨校区换场会改变实际用时。
 
-保留同级 [campus-ride](../campus-ride/README_cn.md) 文件夹，用支持 WebGL 2 的新版浏览器打开 [index.html](index.html)。[site.js](site.js) 记录地标与步行入口，[zhuhai.js](zhuhai.js) 负责本校场景。游览本身可离线，检查更新和外部资料需要联网。
+| 时间 | 步行入口 | 沿途看点 |
+| --- | --- | --- |
+| [00∶00](index.html?mode=ride&t=0&play=1) | [南门](index.html?mode=walk&stop=0) | 从南门沿中轴北行，经过题字石，穿过格致楼双塔。 |
+| [00∶02](index.html?mode=ride&t=2.1&play=1) | [格致楼](index.html?mode=walk&stop=1) | 绕过题字石。左塔写着“从善创美”，右塔写着“乐学求真”。 |
+| [00∶12](index.html?mode=ride&t=12.1&play=1) | [立德楼与尚德楼](index.html?mode=walk&stop=2) | 沿中轴两侧的走廊，分别去立德楼②和尚德楼②。 |
+| [00∶18](index.html?mode=ride&t=18.75&play=1) | [耕读园](index.html?mode=walk&stop=3) | 沿石栏看向状元亭，西岸小桥接到生活区。 |
+| [00∶29](index.html?mode=ride&t=29.25&play=1) | [创美泉](index.html?mode=walk&stop=4) | 沿小广场前往厚德楼和图书馆。 |
+| [00∶31](index.html?mode=ride&t=31.85&play=1) | [厚德楼与图书馆](index.html?mode=walk&stop=5) | 图书馆东南角朝向内院，沿台阶进阅览厅。二楼东西两侧有连廊通往厚德楼。 |
+| [00∶34](index.html?mode=ride&t=34.95&play=1) | [体育馆](index.html?mode=walk&stop=6) | 沿两段石阶登上南平台，穿过跑道，从玻璃正门进入体育馆。 |
+| [00∶47](index.html?mode=ride&t=47.55&play=1) | [西侧林荫路](index.html?mode=walk&stop=7) | 沿着校园西侧的树荫往教学区走。 |
+| [01∶01](index.html?mode=ride&t=61.45&play=1) | [梦想剧场](index.html?mode=walk&stop=8) | 从红毯前厅走向舞台，或从后厅的折返楼梯登上楼座。 |
+| [01∶09](index.html?mode=ride&t=69.75&play=1) | [田径场](index.html?mode=walk&stop=9) | 踏上红色跑道，西侧能看到看台和教学区。 |
+| [01∶23](index.html?mode=ride&t=83.35&play=1) | [歼五战机陈列](index.html?mode=walk&stop=10) | 田径场西北角陈列着一架歼五战机。 |
+| [01∶35](index.html?mode=ride&t=95.65&play=1) | [乐学园](index.html?mode=walk&stop=11) | 从校名石旁折回，在绿荫里向教学区望去。 |
+| [02∶01](index.html?mode=ride&t=121.35&play=1) | [胜券广场](index.html?mode=walk&stop=12) | 广场中央的手握书卷雕塑正对教学楼与回廊。 |
+| [02∶16](index.html?mode=ride&t=136&play=1) | [格致楼西侧](index.html?mode=walk&stop=13) | 在西侧步道回看格致楼，转过弯就能看见校门。 |
 
-[实景依据与差异](SOURCES.md)列出学校资料、地图、影像对照和数据许可。围墙、楼高、植物位置和室内摆设为近似。过山车与无人机是虚拟设施。请勿用作实地导航。
+## 模型与资料
 
-- [平面数据](assets/plan.js) 是可读的本地坐标数据库，源自 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，以 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。
-- [地图转换](tools/plan.py) 、[线路控制点](tools/ride.py) 和 [回程控制点](tools/return.json) 为该校独立配置，生成过程见[共用说明](../campus-ride/README_cn.md)。替换地图时需重新校正轮廓、轨道和门区开口。
-- [远景高程](assets/relief.js) 来自 Mapzen Skadi。SRTM data courtesy of the U.S. Geological Survey.
+2.1 版使用提供的 `zh1z.zip` 里 12 月 22 日版校园模型，结合[参考站](http://47.93.228.33/)实机观察和公开房间、路线资料调整。场景保留虚拟乘车与无人机功能，行走、剖面和航拍共用校园模型。围墙外保留原版街区、沿街楼群和远山。部分住宅层数按街区估算，校外楼栋仅供远观。家具、标牌、空室和部分厅堂仍有估算。请勿用作实地导航。
 
-</details>
+[来源、版本与使用范围](SOURCES.md) · [模型和路线文件](assets/README_cn.md) · [重建和检查](tools/README_cn.md) · [续查位置](../campus-ride/CHECKPOINT.md)
 
 <a name="stars"></a>
 

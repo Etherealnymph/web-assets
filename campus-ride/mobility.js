@@ -184,18 +184,19 @@
       }
     }
   }
-  function rails(B, path, field, site) {
+  function rails(B, path, field, site, mounts = null) {
     const steel = 0xd4dbdc,
       spine = site.spine || 0xc34926,
       line = site.rail || 0x225467,
       grey = 0x657685
     // Twin continuous steel running surfaces, cross ties and a tubular underslung spine.
-    const step = 0.94,
+    const step = mounts?.step ?? 0.94,
       gauge = 0.66
     let prev = null,
       support = 3.3,
       tie = 0
-    for (let d = 0; d < path.length + step; d += step) {
+    for (let i = 0; i * step < path.length + step; i++) {
+      const d = i * step
       const cur = path.rail(Math.min(path.length, d))
       const centers = [
         [-gauge, 0, 0.079, steel, 97],
@@ -226,23 +227,30 @@
           B.tube(cur.at(sign * gauge, -0.107), cur.at(sign * gauge, 0.003), 0.072, grey, 26, 6)
         }
       }
-      if (d < support) continue
-      const j = cur.at(0, -0.58),
-        base = field.level(j.x, j.z)
-      const flag = field.at(j.x, j.z)
-      // Do not put a column through the lower carriageway or the roof of a landmark.
-      if (
-        path.frames.some(
-          (f) => f.track.y < j.y - 2.65 && (f.track.x - j.x) ** 2 + (f.track.z - j.z) ** 2 < 6.4,
+      if (mounts ? mounts.anchors[i] === undefined : d < support) continue
+      const j = cur.at(0, -0.58)
+      let ground
+      if (mounts) {
+        // Imported campuses can supply attachments surveyed against the
+        // whole 3D model, including structures above public footpaths.
+        ground = mounts.anchors[i] - 0.22
+      } else {
+        const base = field.level(j.x, j.z)
+        const flag = field.at(j.x, j.z)
+        // Do not put a column through the lower carriageway or the roof of a landmark.
+        if (
+          path.frames.some(
+            (f) => f.track.y < j.y - 2.65 && (f.track.x - j.x) ** 2 + (f.track.z - j.z) ** 2 < 6.4,
+          )
         )
-      )
-        continue
-      // Keep a clear pedestrian approach to every interactive entrance.
-      if (site.entryLane?.(j.x, j.z)) continue
-      if (flag > 0 && flag < 7 && d - support < 29) continue
-      if (flag > 150 && j.y > 5 && d - support < 6.5) continue
-      const ground = flag < 15 ? Math.min(-0.62, base - 1) : base - 0.22
-      support = d + clamp(8 + (j.y - ground) * 1.3, 9.7, 40)
+          continue
+        // Keep a clear pedestrian approach to every interactive entrance.
+        if (site.entryLane?.(j.x, j.z)) continue
+        if (flag > 0 && flag < 7 && d - support < 29) continue
+        if (flag > 150 && j.y > 5 && d - support < 6.5) continue
+        ground = flag < 15 ? Math.min(-0.62, base - 1) : base - 0.22
+        support = d + clamp(8 + (j.y - ground) * 1.3, 9.7, 40)
+      }
       if (j.y < ground + 0.23) continue
       const r = clamp(0.16 + (j.y - ground) * 0.013, 0.16, 0.54)
       B.layer('solid', 740, 'rail')
@@ -256,10 +264,12 @@
         r * 1.26,
       )
       B.col(j.x, j.z, ground, ground + 0.59, r * 2.1, 0xaeaaa0, 24, 10)
-      B.col(j.x, j.z, j.y - 0.19, j.y + 0.08, r * 1.45, spine, 26, 10)
+      B.col(j.x, j.z, j.y - 0.19, j.y + 0.08, r * (mounts ? 1.09 : 1.45), spine, 26, 10)
       if (j.y - ground > 7) {
         for (const k of [-1, 1]) {
-          const b = cur.at(0, -0.53, k * 2.3)
+          const b = mounts
+            ? path.rail((d + k * 2.3 + path.length) % path.length).at(0, -0.53)
+            : cur.at(0, -0.53, k * 2.3)
           B.tube(vec(j.x, j.y - 2.35, j.z), b, 0.122, line, 26, 7)
         }
       }

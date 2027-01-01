@@ -75,7 +75,7 @@
 | 目的地 | 停靠点 | 虚拟轨道 | 1× 每圈约 | 地标 |
 | --- | ---: | ---: | ---: | --- |
 | [电子科技大学 · 清水河校区](../uestc-campus/index.html) | 26 | 8.62 km | 05:13 | [沿途入口与资料](../uestc-campus/README_cn.md) |
-| [珠海市第一中学 · 梅华西路校本部](../zhuhai-no1/index.html) | 14 | 2.61 km | 02:33 | [沿途入口与资料](../zhuhai-no1/README_cn.md) |
+| [珠海市第一中学 · 梅华西路校本部](../zhuhai-no1/index.html) | 14 | 2.48 km | 02:29 | [沿途入口与资料](../zhuhai-no1/README_cn.md) |
 | [华中科技大学 · 主校区](../hust-coaster/index.html) | 17 | 7.34 km | 03:55 | [沿途入口与资料](../hust-coaster/README_cn.md) |
 | [电子科技大学 · 沙河校区](../uestc-shahe/index.html) | 20 | 3.01 km | 03:18 | [沿途入口与资料](../uestc-shahe/README_cn.md) |
 | [浙江大学 · 紫金港校区](../zju-zijingang/index.html) | 28 | 9.61 km | 07:46 | [沿途入口与资料](../zju-zijingang/README_cn.md) |
@@ -89,7 +89,9 @@
 
 按 I 进出，出楼后点“下一站”或按 V。途中按 V 暂停或继续，方向键、WASD 或摇杆可随时接管。放飞无人机后按 U 返航。最后一站可点“回起点”走完一圈。
 
-**从游戏地图选起点**　沙河、紫金港、玉泉均可按 M 打开地图，点「游览路线」。在「沿途风景」「楼内参观」「庭院漫步」「校园生活」「空中巡航」之间切换。点地图编号或右侧站名，再点「从这里步行」或「从这里起飞」。步行按所选起点重排一圈，走完末站可点「回起点」。绿色线沿可走地面寻路，蓝色虚线显示无人机航路。图上里程按水平路线估算，实际里程会随绕行、进出木廊等操作变化。点「查找地点」返回原来的楼名筛选。
+**从游戏地图选起点**　沙河、紫金港、玉泉及[珠海一中](../zhuhai-no1/README_cn.md)均可按 M 打开地图，点「游览路线」。在「沿途风景」「楼内参观」「庭院漫步」「校园生活」「空中巡航」之间切换。点地图编号或右侧站名，再点「从这里步行」或「从这里起飞」。步行按所选起点重排一圈，走完末站可点「回起点」。绿色线沿可走地面寻路，蓝色虚线显示无人机航路。图上里程按水平路线估算，实际里程会随绕行、进出木廊等操作变化。点「查找地点」返回原来的楼名筛选。
+
+珠海一中有[四条步行路线](../zhuhai-no1/README_cn.md)和[24 景空中巡航](../zhuhai-no1/index.html?mode=air&trail=sky&stop=0)。在封面点「选楼参观」进入 29 栋楼的三维剖面，或从[立德楼①步行到 201](../zhuhai-no1/index.html?mode=inside&room=立德楼①&to=201)。按 V 选房间、过道、楼梯口和连廊。到[艺体楼五层中央走廊](../zhuhai-no1/index.html#pin=36/5/c2)按 N 可沿走廊往返，Page Up 或 Page Down 沿梯换层，Shift + I 步行出楼。[逐层直达清单](../zhuhai-no1/FLOORS.md)收录 121 个楼层，含屋面、看台和塔楼。
 
 [三条无人机航线](visits.html#flights)　从 60 个地标任选起点。左右滑动实机照片或点箭头换景，可直接从选中的地标起飞、步行。有室内场景的地点还可点“进楼”。预览图只在打开航线页时加载。选点后，下方的“实景对照”会跟着切换。点带时间的链接可对照视频中的相应片段，旁边的图文资料还可查看建筑沿革或校区图。外部网站可能需要登录。按 V 开始巡航、悬停或继续，地图蓝色虚线标出整圈航路。用方向或拖动接管。巡航时按 G 会到达当前标注的地标，按 U 回到起飞位置。自由飞行时按 G 在附近落地。
 
@@ -182,7 +184,7 @@
 
 这三个校区的直达链接可以用 `?mode=inside&room=楼名` 指定地点，也可以用 `?mode=inside&kind=library` 进入图书馆。类型还可选 `classroom` 或 `dorm`。
 
-**可以直接打开的位置**　[北部宿舍区步行](../uestc-campus/index.html?mode=walk&stop=17) · [西南角乘车](../uestc-campus/index.html?mode=ride&t=267&play=1) · [环绕图书馆](../uestc-campus/index.html?mode=air&stop=12&orbit=1) · [尚德楼教室](../zhuhai-no1/index.html?mode=inside&room=尚德楼) · [东九楼](../hust-coaster/index.html?mode=inside&stop=11)
+**可以直接打开的位置**　[北部宿舍区步行](../uestc-campus/index.html?mode=walk&stop=17) · [西南角乘车](../uestc-campus/index.html?mode=ride&t=267&play=1) · [环绕图书馆](../uestc-campus/index.html?mode=air&stop=12&orbit=1) · [厚德楼阶梯教室](../zhuhai-no1/index.html#hd2Lecture) · [东九楼](../hust-coaster/index.html?mode=inside&stop=11)
 
 直达链接中，`stop` 从 0 开始，顺序为 `site.js` 中的车站与附加地标，也可以用 `place` 指定地名。直接步行、进楼时，列车在对应站点或距步行景点最近的轨道位置等候。乘车用 `t` 指定原速秒数，用 `play=1` 发车。用 `weather=0` 至 `weather=6` 指定上面的天气。时段可选 `time=dawn|day|dusk|night`，季节可选 `season=spring|summer|autumn|winter`。
 
@@ -208,13 +210,13 @@
 
 ```powershell
 python -B uestc-campus/tools/plan.py qingshuihe.osm
-python -B zhuhai-no1/tools/plan.py zhuhai.osm
+# 珠海一中的模型与路线分开重建，详见下方说明。
 python -B campus-ride/tools/relief.py N22E113.hgt.gz N30E103.hgt.gz
 python -B uestc-campus/tools/ride.py
 python -B zhuhai-no1/tools/ride.py
 ```
 
-清水河和珠海一中用 `tools/return.json` 与 [circuit.py](tools/circuit.py) 连接返程段。沙河、紫金港和玉泉直接由 [district.py](tools/district.py) 和 [loop.py](tools/loop.py) 生成完整环线。地图校正、地形范围、轨迹和地标分别存在各自的 `tools/map.json`、`tools/route.json`。更换路线后同步核对站点、时长和碰撞边界。华科几何层的生成方法见[单独说明](../hust-coaster/README_cn.md#重建网页资产)。
+清水河和珠海一中用 `tools/return.json` 与 [circuit.py](tools/circuit.py) 连接返程段。沙河、紫金港和玉泉直接由 [district.py](tools/district.py) 和 [loop.py](tools/loop.py) 生成完整环线。地图校正、地形范围、轨迹和地标分别存在各自的 `tools/map.json`、`tools/route.json`。更换路线后同步核对站点、时长和碰撞边界。华科几何层的生成方法见[单独说明](../hust-coaster/README_cn.md#重建网页资产)。珠海一中从[提供的模型和公开坐标](../zhuhai-no1/SOURCES.md)重建。仅在重做 OSM 粗筛轮廓时使用 plan.py。新轨道还需按[专用流程](../zhuhai-no1/tools/README_cn.md)检查模型净距。
 
 ```powershell
 python -B campus-ride/tests/browser.py
@@ -255,6 +257,10 @@ python -B campus-ride/tests/forecourts.py
 python -B campus-ride/tests/lectures.py
 python -B campus-ride/tests/flyovers.py
 python -B campus-ride/tests/flyovers.py --full
+node zhuhai-no1/tests/traverse.cjs --all
+python -B zhuhai-no1/tests/anchors.py
+python -B zhuhai-no1/tests/views.py
+python -B campus-ride/tests/flyovers.py --campus zhuhai-no1 --full
 python -B ../web-projects/portal/tests/sights.py --guides
 python -B ../web-projects/portal/tests/sights.py --mobile
 ```

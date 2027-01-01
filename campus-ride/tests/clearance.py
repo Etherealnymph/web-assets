@@ -43,6 +43,17 @@ def check(browser, site, work):
  window.loaded=await loadCampus(world,site,()=>{})
  window.rail=loaded.path;window.ground=loaded.field
  window.driver=new Campus.Carriage(rail)
+ // A prefabricated fence panel is instanced in the imported model. Sample
+ // along each actual rail, avoiding the open doorways between runs.
+ for(const o of world.items) {
+    if(o.name!=='校园围栏 · 窄栏片')continue
+    const box=o.geometry.boundingBox
+    for(const {transform} of o.userData.instances) {
+      const a=Campus.vec(box.min.x,0,0).applyMatrix4(transform)
+      const b=Campus.vec(box.max.x,0,0).applyMatrix4(transform)
+      walls.push([a.x,a.z,b.x,b.z])
+    }
+ }
  }""")
     info = p.evaluate("""() => {
  let worst=0,lean=0,peak=0,reverse=0,drift=0,last=null,tilt=0
@@ -70,7 +81,9 @@ def check(browser, site, work):
  }
  driver.assist=true
  let curvePeak=0
- for(const view of [0,1,2]){
+ for(const view of driver.tour?[0,1,2,3]:[0,1,2]){
+ if(rail.closed&&driver.pose(0,view).q.angleTo(driver.pose(rail.duration,view).q)>.001)
+    throw Error('Frame mismatch at end of loop, mode '+view)
  driver.mode=view
  for(const k of [1,2,50,160]){
  driver.fixed=k>2
@@ -141,7 +154,7 @@ def check(browser, site, work):
         print("East 9 terrace", stairs, flush=True)
         assert stairs[0] and stairs[1] > 44 and min(stairs[2:]) > 3.78
     paths = p.evaluate("""async () => {
- const graph=new Campus.FootGraph(ground,site.zh?1.2:1.85)
+ const graph=ground.router||new Campus.FootGraph(ground,site.zh?1.2:1.85)
  const visits=site.chapters.concat(site.places||[])
  const list=visits.map(a=>ground.nearest(a[2],a[3]))
  const out=[]
@@ -149,14 +162,17 @@ def check(browser, site, work):
  const a=list[j],b=list[(j+1)%list.length]
  const route=await graph.plan(a,b)
  if (!route) throw Error('No walking route from '+visits[j][0])
- let p=a.clone()
+ let p=a.clone(),distance=0
  for (const to of route.slice(1)) {
- if(!graph.link(p.x,p.z,to.x,to.z)) throw Error('Wall on path from '+j+' at '+p.x+','+p.z+' to '+to.x+','+to.z)
+ const clear=ground.router?ground.grid.clear({x:p.x,z:p.z,y:p.y-1.65},to):graph.link(p.x,p.z,to.x,to.z)
+ if(!clear) throw Error('Wall on path from '+j+' at '+p.x+','+p.z+' to '+to.x+','+to.z)
  const dx=to.x-p.x,dz=to.z-p.z, n=Math.ceil(Math.hypot(dx,dz)/.16)
+ distance+=Math.hypot(dx,dz)
  for(let i=0;i<n;i++)ground.walk(p,dx/n,dz/n)
+ if(ground.router&&Math.abs(p.y-to.y-1.65)>.26)throw Error('Floor mismatch on '+j)
  if(Math.hypot(p.x-to.x,p.z-to.z)>.32)throw Error('Walker stopped on '+j+' at '+p.x+','+p.z+' before '+to.x+','+to.z)
  }
- out.push(Math.round(route[0].left))
+ out.push(Math.round(distance))
  }
  return out
  }""")

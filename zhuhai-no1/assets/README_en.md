@@ -7,7 +7,7 @@
 <h1 align="center">Zhuhai No. 1 High School · Route and scene</h1>
 
 <p align="center">
-  <strong>Compare route definitions with the campus layout and terrain to locate each stop and turn.</strong>
+  <strong>Walking, aerial views, the ride and storey cutaways use the same school geometry.</strong>
 </p>
 
 <p align="center">
@@ -30,15 +30,23 @@
 
 </div>
 
-[ride.js](ride.js) · [Source folder](https://github.com/Etherealnymph/web-assets/tree/main/zhuhai-no1/assets)
+## Open the campus
 
-<details>
-<summary>Project files · 2</summary>
+Open [index.html](../index.html) one directory above. JavaScript data blocks allow the browser to load the campus directly from disk.
 
-- [plan.js](plan.js)
-- [relief.js](relief.js)
+| File | Contents |
+| --- | --- |
+| [campus.js](campus.js) | Geometry, materials, instance transforms and detail ranges. Nearby surfaces use the full mesh. |
+| [finishes.js](finishes.js) | The 99 images used by [finishing.js](../finishing.js). |
+| [walking.js](walking.js) | Layered elevations, connected regions and a mask for finding unobstructed landing positions. |
+| [ride.js](ride.js) | Positions, orientation, speed and distance along the 14-stop loop at 24 Hz. |
+| [supports.js](supports.js) | Track indices and base elevations for 118 supports, tied to this mesh and route. |
+| [district.js](district.js) | The 341 exterior footprints, streets and parcels use the original neighbourhood height rules. © OpenStreetMap contributors, ODbL 1.0. |
+| [relief.js](relief.js) | Distant terrain from Mapzen Skadi. SRTM data courtesy of the U.S. Geological Survey. |
+| [plan.js](plan.js) | Preliminary building checks for the track builder. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). |
+| [cover.jpg](cover.jpg) · [visit.jpg](visit.jpg) | The cover and eight in-game views rendered by a browser. |
 
-</details>
+Keep the model, materials, walking data and [directory](../outline.js) together. The browser needs no source archive, raw GLB or test captures. See [rebuild instructions](../tools/README_en.md), the [floor index](../FLOORS.md) and [sources](../SOURCES.md).
 
 <a name="stars"></a>
 

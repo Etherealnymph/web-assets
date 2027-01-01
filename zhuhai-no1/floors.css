@@ -1,0 +1,766 @@
+/* Keep the map clear of the joystick on mouse and touch screens alike. */
+[data-mode='walk'] #info {
+  top: calc(var(--top) + 4.7rem);
+  bottom: auto;
+}
+#pad {
+  cursor: grab;
+  user-select: none;
+  background: #102c3094;
+  box-shadow:
+    inset 0 0 0 1px #082a2a30,
+    0 3px 12px #081f2524;
+}
+#pad:active {
+  cursor: grabbing;
+}
+#pad svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #fffbeecc;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-width: 2.6;
+  pointer-events: none;
+}
+#pad span {
+  z-index: 1;
+  pointer-events: none;
+}
+/* 楼层操作沿用校园页的颜色和安全区。 */
+#floor-walk {
+  position: absolute;
+  left: var(--left);
+  top: calc(var(--top) + 4.54rem);
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+  border-radius: 1rem;
+  overflow: hidden;
+}
+#floor-walk button {
+  min-height: 2.92rem;
+  padding: 0 0.77rem;
+  border-radius: 0.91rem;
+  gap: 0.32rem;
+}
+#floor-walk button:not(:disabled):hover {
+  background: var(--tint);
+}
+#floor-walk button:disabled {
+  opacity: 0.55;
+}
+#floor-walk #walk-passage,
+#floor-walk #stop-floor {
+  color: var(--accent);
+  max-width: 12rem;
+  white-space: nowrap;
+}
+#up-floor::before,
+#down-floor::before {
+  content: '';
+  width: 0.5em;
+  height: 0.5em;
+  border-left: 2px solid currentColor;
+  border-top: 2px solid currentColor;
+  transform: translateY(0.118em) rotate(45deg);
+}
+#down-floor::before {
+  transform: translateY(-0.126em) rotate(225deg);
+}
+#school-map {
+  --map-green: #103538;
+  background: var(--paper);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 1.48rem;
+  box-shadow: 0 1.25rem 5rem #03171260;
+  width: min(66rem, 95vw);
+  height: min(43rem, 93dvh);
+  max-width: none;
+  max-height: none;
+  padding: 1.4rem;
+  margin: auto;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+#school-map::backdrop {
+  background: #091d20ad;
+  backdrop-filter: blur(6px);
+}
+#school-map[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(15rem, 29%);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-areas: 'head head' 'levels levels' 'map destinations' 'now now';
+  gap: 1.02rem 1.2rem;
+}
+.fl-head,
+#fl-select,
+#fl-destination,
+.fl-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.51rem;
+}
+.fl-head {
+  grid-area: head;
+}
+.fl-head h2 {
+  margin: 0.17rem 0 0;
+  font-size: 1.48rem;
+  font-weight: 650;
+  line-height: 1.17;
+  letter-spacing: 0.015em;
+}
+.fl-head > div {
+  margin-right: auto;
+  white-space: nowrap;
+}
+#school-map #fl-building {
+  width: min(14rem, 34vw);
+  text-overflow: ellipsis;
+}
+#school-map #fl-stairs {
+  white-space: nowrap;
+}
+#school-map #fl-close {
+  padding-inline: 0.55rem;
+}
+@media (max-width: 420px) {
+  #school-map #fl-building {
+    width: 6.8rem;
+    flex: 1;
+    min-width: 0;
+  }
+  #school-map .fl-head {
+    gap: 0.27rem;
+  }
+  #school-map #fl-stairs {
+    padding: 0.27rem 0.37rem;
+    font-size: 0.8rem;
+  }
+}
+.fl-head small {
+  font-size: 0.76rem;
+  letter-spacing: 0.12em;
+  color: var(--dim);
+}
+#fl-building {
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  padding: 0.4rem 0.81rem;
+  min-height: 44px;
+  border-radius: 0.86rem;
+  min-width: 10rem;
+  max-width: 34vw;
+  color: var(--text);
+  background: var(--paper);
+}
+#school-map button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.44rem 0.9rem;
+  background: var(--tint);
+  border-radius: 0.84rem;
+  color: var(--text);
+}
+#school-map #fl-close {
+  font-size: 1.54rem;
+  border-radius: 50%;
+  line-height: 1;
+}
+#school-map button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#school-map button.primary,
+#school-map #fl-select [aria-pressed='true'] {
+  color: var(--accent-fg);
+  background: var(--accent);
+}
+#school-map button:not(:disabled):hover {
+  box-shadow: 0 0 0 1px var(--accent) inset;
+}
+#fl-select {
+  grid-area: levels;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding: 0.04rem;
+}
+#fl-select button {
+  flex: 0 0 auto;
+}
+#school-map #fl-exit {
+  color: var(--accent);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+#fl-select .you::after {
+  content: '';
+  width: 0.41rem;
+  height: 0.41rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+#fl-map {
+  grid-area: map;
+  min-width: 0;
+  min-height: 0;
+  isolation: isolate;
+  overflow: hidden;
+  position: relative;
+  border-radius: 1.12rem;
+  background: radial-gradient(ellipse at 51% 47%, #426563, #183f40 72%);
+}
+#fl-map::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(#bfe7cf0a 1px, transparent 1px),
+    linear-gradient(90deg, #bfe7cf0a 1px, transparent 1px);
+  background-size: 1.5rem 1.5rem;
+}
+#fl-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+#fl-canvas.holding {
+  cursor: grabbing;
+}
+.fl-tools {
+  position: absolute;
+  right: 0.68rem;
+  bottom: 0.68rem;
+  gap: 0.25rem;
+  background: #102727e8;
+  border-radius: 0.86rem;
+}
+#school-map .fl-tools button {
+  background: none;
+  color: #fffced;
+  font-size: 0.92rem;
+  padding: 0.3rem 0.62rem;
+}
+#fl-rooms {
+  grid-area: destinations;
+  display: flex;
+  flex-direction: column;
+  gap: 0.39rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.08rem 0.33rem 0.08rem 0.08rem;
+  scrollbar-width: thin;
+}
+#school-map #fl-rooms button {
+  flex-shrink: 0;
+  text-align: left;
+  justify-content: space-between;
+  gap: 0.48rem;
+  min-height: 3.12rem;
+  border: 1px solid transparent;
+}
+#fl-rooms b {
+  font-size: 0.96rem;
+  font-weight: 550;
+  white-space: normal;
+  line-height: 1.38;
+}
+#fl-rooms small {
+  font-size: 0.78rem;
+  color: var(--dim);
+  font-weight: 400;
+  white-space: nowrap;
+}
+#school-map #fl-rooms button[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, var(--paper));
+}
+#fl-destination {
+  grid-area: now;
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+#fl-destination > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+  margin-right: auto;
+}
+#fl-detail {
+  line-height: 1.4;
+  color: var(--dim);
+  font-size: 0.83rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+#fl-destination button {
+  flex: 0 0 auto;
+}
+@media (max-width: 710px) and (min-height: 501px) {
+  #school-map[open] {
+    grid-template-columns: 1fr;
+    grid-template-areas: 'head' 'levels' 'map' 'destinations' 'now';
+    grid-template-rows: auto auto minmax(0, 1.15fr) minmax(0, 1fr) auto;
+  }
+  #fl-rooms {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: start;
+  }
+  #school-map #fl-rooms button {
+    min-height: 2.88rem;
+    padding: 0.26rem 0.5rem;
+  }
+  #fl-destination {
+    flex-wrap: wrap;
+  }
+  #fl-destination > div {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  #fl-name {
+    white-space: nowrap;
+    font-size: 0.92rem;
+  }
+  #fl-detail {
+    font-size: 0.72rem;
+    text-align: right;
+  }
+  #fl-destination button {
+    flex: 1;
+  }
+}
+@media (max-width: 710px), (max-height: 610px) {
+  #school-map {
+    padding: 0.73rem;
+    border-radius: 1.1rem;
+    width: 97vw;
+    height: 96dvh;
+  }
+  #school-map[open] {
+    gap: 0.55rem;
+  }
+  .fl-head {
+    gap: 0.37rem;
+  }
+  .fl-head small {
+    display: none;
+  }
+  .fl-head h2 {
+    font-size: 1.07rem;
+  }
+  #school-map button {
+    padding: 0.32rem 0.58rem;
+    font-size: 0.9rem;
+  }
+  #fl-building {
+    min-width: 0;
+    max-width: 40vw;
+    font-size: 0.92rem;
+    padding: 0.2rem 0.25rem;
+  }
+  #fl-select {
+    gap: 0.28rem;
+  }
+  #school-map #fl-select button {
+    flex: 1 1 0;
+    white-space: nowrap;
+    padding-inline: 0.18rem;
+  }
+  #fl-select .you {
+    position: relative;
+  }
+  #fl-select .you::after {
+    position: absolute;
+    bottom: 0.29rem;
+    left: calc(50% - 0.19rem);
+    width: 0.38rem;
+    height: 0.24rem;
+  }
+  #fl-destination {
+    padding-top: 0.51rem;
+  }
+  .fl-tools {
+    right: 0.22rem;
+    bottom: 0.23rem;
+    gap: 0;
+  }
+  #fl-rooms small {
+    font-size: 0.73rem;
+  }
+  #fl-rooms b {
+    font-size: 0.84rem;
+  }
+  #floor-walk button {
+    padding: 0 0.57rem;
+  }
+  #floor-walk #stop-floor {
+    max-width: 8rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media (max-height: 500px) {
+  #school-map[open] {
+    grid-template-columns: minmax(0, 1fr) minmax(11rem, 30%);
+    grid-template-areas: 'head head' 'levels destinations' 'map destinations' 'now now';
+    gap: 0.33rem 0.53rem;
+  }
+  #fl-destination {
+    padding-top: 0.34rem;
+  }
+  #fl-select {
+    max-width: 100%;
+  }
+  #fl-detail {
+    display: none;
+  }
+}
+@media (max-width: 365px) {
+  #school-map .fl-head > div {
+    display: none;
+  }
+  #fl-building {
+    margin-right: auto;
+    max-width: 52vw;
+  }
+  #fl-rooms small {
+    display: none;
+  }
+  #fl-select:has(button:nth-child(7)) {
+    gap: 2px;
+  }
+  #school-map #fl-select:has(button:nth-child(7)) button {
+    min-width: 0;
+  }
+  #school-map #fl-destination button {
+    white-space: nowrap;
+    padding-inline: 0.24rem;
+  }
+}
+#stair-guide {
+  width: min(46rem, 95vw);
+  max-height: 85dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 1.25rem;
+  color: #153a35;
+  background: #f7faf7;
+  box-shadow: 0 1.5rem 5rem #082e3744;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#stair-guide::backdrop {
+  background: #11262b78;
+}
+#stair-guide .start-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f7faf7;
+  border-bottom: 1px solid #dce8e3;
+  padding: 1rem 1.2rem;
+}
+#stair-guide .start-head h2 {
+  color: #153a35;
+}
+#stair-guide .start-head small {
+  color: #4b6c60;
+}
+#stairs-close {
+  margin-left: auto;
+  border-radius: 50%;
+  width: 2.75rem;
+  font-size: 1.5rem;
+  background: #e3eeea;
+  color: #20463e;
+}
+:is(#stairs-list, #view-list) {
+  padding: 0.85rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: 0.5rem;
+}
+:is(#stairs-list, #view-list) button {
+  display: grid;
+  justify-content: start;
+  justify-items: start;
+  text-align: left;
+  gap: 0.18rem;
+  padding: 0.68rem 0.88rem;
+  color: #153a35;
+  background: #fff;
+  border: 1px solid #d7e5df;
+  border-radius: 0.77rem;
+  scroll-margin-top: 6rem;
+  white-space: normal;
+}
+:is(#stairs-list, #view-list) span {
+  font-size: 0.83rem;
+  color: #46655f;
+}
+:is(#stairs-list, #view-list) button:is(:hover, :focus-visible) {
+  background: #daefe6;
+  border-color: #31776b;
+}
+@media (max-width: 475px) {
+  :is(#stairs-list, #view-list) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0.57rem;
+    gap: 0.36rem;
+  }
+  :is(#stairs-list, #view-list) button {
+    padding: 0.55rem 0.48rem;
+    font-size: 0.91rem;
+  }
+}
+
+/* Corridor names and directions can be longer than a phone is wide.
+   Keep the entry action and both route controls operable at 320 px. */
+@media (max-width: 765px) and (min-height: 511px) {
+  #stops-list button {
+    max-width: min(19rem, 100%);
+    min-width: min(14.5rem, 100%);
+  }
+  #stops-list small {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+#directions #turn,
+#directions #turn > span {
+  min-width: 0;
+}
+#directions #turn {
+  flex: 1 1 auto;
+}
+#directions #turn > span {
+  overflow: hidden;
+}
+#directions #turn small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#directions :is(#cancel, #stroll),
+#directions #turn svg {
+  flex: none;
+}
+#directions #cancel {
+  min-width: 42px;
+  min-height: 42px;
+}
+@media (max-width: 610px) and (min-height: 511px), (max-width: 504px) {
+  [data-mode='walk'] #beyond {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 0.39rem;
+    align-items: center;
+    justify-items: end;
+  }
+  [data-mode='walk'] #beyond #enter {
+    grid-column: 1 / -1;
+  }
+  [data-mode='walk'] #directions {
+    width: calc(100vw - var(--left) - var(--right));
+    max-width: 26rem;
+    top: calc(var(--top) + 10.52rem);
+  }
+}
+@media (min-width: 505px) and (max-height: 510px) {
+  [data-mode='walk'] #directions {
+    max-width: min(24rem, 100vw - var(--left) - var(--right) - 11.2rem);
+  }
+}
+
+#stair-guide [hidden] {
+  display: none !important;
+}
+#stair-guide .start-title,
+#stair-guide .start-search {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+#stair-guide .start-head h2 {
+  margin: 0.1rem 0 0.25rem;
+  font-size: 1.32rem;
+  letter-spacing: 0.025em;
+}
+#stair-guide .start-title {
+  margin-bottom: 0.72rem;
+}
+#stair-guide nav {
+  display: flex;
+  gap: 0.2rem;
+  background: #e4eee9;
+  border-radius: 0.78rem;
+  padding: 0.21rem;
+  flex-shrink: 0;
+}
+#stair-guide nav button {
+  color: #365b50;
+  background: transparent;
+  border-radius: 0.59rem;
+  padding: 0.67rem 0.81rem;
+  min-height: 2.59rem;
+  line-height: 1.1;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+#stair-guide nav button[aria-pressed='true'] {
+  color: white;
+  background: #176455;
+  box-shadow: 0 2px 4px #07493618;
+}
+#start-filter {
+  width: 100%;
+  min-width: 0;
+  height: 2.93rem;
+  font: inherit;
+  font-size: 1rem;
+  color: #173f38;
+  border: 1px solid #c4d7ce;
+  background: #fff;
+  padding: 0 0.9rem;
+  border-radius: 0.73rem;
+}
+#start-filter:focus-visible,
+#stair-guide button:focus-visible {
+  outline: 2px solid #00886c;
+  outline-offset: 2px;
+}
+#empty-starts {
+  padding: 1rem 0.8rem 3rem;
+  margin: 0;
+  text-align: center;
+  color: #42695f;
+}
+#stair-guide :is(#stairs-list, #view-list) button {
+  scroll-margin-top: 10rem;
+}
+#stair-guide nav button,
+#stair-guide .start-title button {
+  touch-action: manipulation;
+}
+#stair-guide .start-title button {
+  display: grid;
+  place-items: center;
+  height: 2.75rem;
+}
+#stair-guide :is(#stairs-list, #view-list) button strong {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  #stair-guide .start-head {
+    padding: 0.6rem 0.69rem;
+  }
+  #stair-guide .start-head small {
+    display: none;
+  }
+  #stair-guide .start-head h2 {
+    font-size: 1.1rem;
+  }
+  #stair-guide .start-title {
+    margin-bottom: 0.49rem;
+  }
+  #stair-guide .start-search {
+    flex-wrap: wrap;
+    gap: 0.42rem;
+  }
+  #stair-guide nav {
+    flex: 1;
+  }
+  #stair-guide nav button {
+    flex: 1;
+  }
+  #stair-guide :is(#stairs-list, #view-list) button {
+    scroll-margin-top: 12rem;
+  }
+}
+@media (max-height: 460px) {
+  #stair-guide {
+    max-height: 94dvh;
+  }
+  #stair-guide .start-head {
+    padding: 0.44rem 0.74rem;
+    display: flex;
+    align-items: center;
+    gap: 0.53rem;
+  }
+  #stair-guide .start-title {
+    margin: 0;
+    order: 2;
+  }
+  #stair-guide .start-title div {
+    display: none;
+  }
+  #stair-guide .start-search {
+    flex: 1;
+    flex-wrap: nowrap;
+  }
+  #stair-guide nav button {
+    padding: 0.57rem 0.62rem;
+    min-height: 2.33rem;
+  }
+  #start-filter {
+    height: 2.69rem;
+  }
+  #stair-guide :is(#stairs-list, #view-list) button {
+    scroll-margin-top: 4.1rem;
+  }
+}
+
+/* Use both lines of the existing home button for an indoor address. */
+[data-mode='inside'] #home small {
+  display: none;
+}
+[data-mode='inside'] #home #landmark:has(.indoor-address) {
+  display: grid;
+  gap: 0.11rem;
+  font-size: 0;
+  line-height: 1.2;
+}
+[data-mode='inside'] #home #landmark :is(.indoor-address, .indoor-room) {
+  display: block;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.indoor-address {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--dim);
+}
+.indoor-room {
+  font-size: 1.02rem;
+  font-weight: 650;
+  letter-spacing: 0.018em;
+}
+@media (max-width: 620px) {
+  .indoor-address {
+    font-size: 0.7rem;
+  }
+  .indoor-room {
+    font-size: 0.91rem;
+  }
+}

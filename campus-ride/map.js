@@ -136,6 +136,13 @@ window.campusMap = ({
   // be visited from its own map marker and should return to that landing.
   const entrances = site.entryOptions || rooms
   const roomAt = (i) => rooms.find((r) => r[0] === i)
+  // Two facing doors can share one stop. Keep both names visible even
+  // when a search matches only the second wing.
+  const roomName = (i) =>
+    rooms
+      .filter((r) => r[0] === i)
+      .map((r) => r[1])
+      .join(' · ')
   const directory = !!site.rooms
   let filter = 'all',
     results = null
@@ -146,7 +153,7 @@ window.campusMap = ({
   const options = directory ? chapters.map((_, i) => samples(site.key, roomAt(i))) : []
   const filterbar = directory
     ? '<nav id="space-types" aria-label="按建筑类型筛选">' +
-      Object.entries(types)
+      Object.entries(site.roomTypes || types)
         .map(
           ([k, v]) =>
             '<button data-type="' + k + '" aria-pressed="' + (k === 'all') + '">' + v + '</button>',
@@ -227,7 +234,7 @@ window.campusMap = ({
         if (pass && match) selectedSamples.set(i, match)
         b.hidden = !pass
         const room = roomAt(i)
-        const label = room && results ? room[1] : chapters[i][0]
+        const label = room && results ? roomName(i) : chapters[i][0]
         const heading = b.querySelector('b')
         if (heading.textContent !== label) heading.textContent = label
         b.title = room && room[1] !== chapters[i][0] ? chapters[i][0] + ' · ' + room[1] : label
@@ -377,7 +384,9 @@ window.campusMap = ({
         if (results && !results.has(i)) continue
         if (i !== selected && !results && i >= site.overview && zoom < 2.35) continue
       }
-      const [, t, x, z] = chapters[i],
+      // A tour may stop on a doorstep while the public landmark pin is
+      // across the square. Use the same endpoint as the preview polyline.
+      const [, t, x, z] = (preview && trips.point(i)) || chapters[i],
         a = coords(x, z),
         p = path.get(t).p,
         b = coords(p.x, p.z)
@@ -464,7 +473,7 @@ window.campusMap = ({
       if (active && !focus && !el.hidden) el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     }
     if (ch) {
-      const name = results ? roomAt(i)?.[1] || ch[0] : ch[0]
+      const name = results ? roomName(i) || ch[0] : ch[0]
       $('spot').textContent = name
       $('desc').textContent =
         (name !== ch[0] ? ch[0] + ' · ' : isWalk(i) ? '步行景点 · ' : '') +
@@ -503,17 +512,48 @@ window.campusMap = ({
     openings.replaceChildren()
     for (const room of entrances.filter((r) => r[0] === i)) {
       const extra = Campus.readingHalls?.[room[1]]
+      const residence = room[5] === 'dorm' && Campus.boarding?.[room[1]]
+      if (residence) {
+        const tour = document.createElement('button')
+        tour.dataset.tour = room[1]
+        tour.innerHTML = icon('door') + '逛整栋'
+        tour.setAttribute('aria-label', room[1] + '，逛整栋')
+        tour.onclick = () => {
+          atlas.close()
+          visit(room, true, 'tour')
+        }
+        openings.append(tour)
+      }
       for (const annex of extra ? [false, true] : [false]) {
         const b = document.createElement('button'),
           title = annex ? extra.title : room[1]
         const example = selectedSamples.get(i)
-        const action = example?.plan.switchTo ? example.label : title
-        b.innerHTML = icon('door') + (annex ? extra.level + ' ' : '进入') + action
-        if (action !== title) b.setAttribute('aria-label', title + '，进入' + action)
+        const wing = !annex && Campus.school?.schools.get(room[6])
+        const action = example?.plan.switchTo ? example.label : wing?.label || title
+        b.innerHTML =
+          icon('door') + (residence ? '看样板间' : (annex ? extra.level + ' ' : '进入') + action)
+        if (residence) b.setAttribute('aria-label', title + '，看样板间')
+        else if (action !== title) b.setAttribute('aria-label', title + '，进入' + action)
         b.dataset.place = title
         b.onclick = () => {
           atlas.close()
           visit(room, true, example?.variant || annex)
+        }
+        openings.append(b)
+      }
+    }
+    if (TourUI.main.dataset.mode === 'walk' && site.directory?.approach) {
+      const door = site.directory.approach(i, current().p)
+      if (door) {
+        const b = document.createElement('button')
+        const label = (door.place || door.site.place)[1]
+        b.dataset.approach = label
+        b.innerHTML = icon('walk') + (openings.children.length ? '走到门口' : '走到' + label + '门口')
+        b.title = '从当前位置沿步道走到' + label + '入口，可随时手动接管'
+        b.onclick = () => {
+          atlas.close()
+          $('notice').hidden = true
+          site.directory.lead(guide, current().p, door)
         }
         openings.append(b)
       }

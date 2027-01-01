@@ -204,9 +204,19 @@ void main(){
     o.frustumCulled = false
     o.userData.r = 4000
     view.pedestrians = o
+    // The same instance buffer feeds the sun pass. A wide margin around
+    // the indoor view retains nearby students casting shadows into frame.
+    const viewMatrix = new T.Matrix4()
+    const cone = new T.Frustum()
+    const actor = new T.Sphere(vec(0, 0, 0), 5.42)
     view.animating.push((pos, sec, track) => {
       let n = 0
-      const radius = [65, 98, 136, 169][view.level]
+      const interior = !!view.inside
+      const radius = (interior ? [56, 81, 105, 131] : [65, 98, 136, 169])[view.level]
+      if (interior) {
+        viewMatrix.multiplyMatrices(view.cam.projectionMatrix, view.cam.matrixWorldInverse)
+        cone.setFromProjectionMatrix(viewMatrix)
+      }
       for (const r of routes) {
         const { x, z, y, a, dx, dz, low, high, length, pace, height, style, phase, color } = r
         const ds = (x - pos.x) ** 2 + (z - pos.z) ** 2
@@ -251,6 +261,10 @@ void main(){
             if ((vx - pos.x) ** 2 + (vz - pos.z) ** 2 < 0.36) continue
           } else r.detour = 0
         } else r.detour = 0
+        if (interior) {
+          actor.center.set(vx, y + 0.923, vz)
+          if (!cone.intersectsSphere(actor)) continue
+        }
         const ground = field.level(vx, vz)
         foot.setXYZW(n, vx, ground, vz, heading)
         gait.setXYZW(n, height, theta, weight, style)

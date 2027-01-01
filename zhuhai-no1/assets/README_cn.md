@@ -7,7 +7,7 @@
 <h1 align="center">凤凰山下 · 珠海一中 · 路线与场景</h1>
 
 <p align="center">
-  <strong>对照路线、校园布局与地形文件，沿途核对站点和转弯位置。</strong>
+  <strong>行走、乘车、航拍和楼层剖面共用同一份校园几何。</strong>
 </p>
 
 <p align="center">
@@ -30,15 +30,23 @@
 
 </div>
 
-[ride.js](ride.js) · [查看目录](https://github.com/Etherealnymph/web-assets/tree/main/zhuhai-no1/assets)
+## 打开校园
 
-<details>
-<summary>工程文件 · 2</summary>
+从上一级的 [index.html](../index.html) 进入。这里的 JS 是浏览器直接读取的数据包。电脑本地打开时无需启动服务器。
 
-- [plan.js](plan.js)
-- [relief.js](relief.js)
+| 文件 | 内容 |
+| --- | --- |
+| [campus.js](campus.js) | 校园模型、材质表、物件变换和按距离选择的三角面范围。近距离保留完整网格。 |
+| [finishes.js](finishes.js) | 99 张嵌入图片，供 [finishing.js](../finishing.js) 读取。 |
+| [walking.js](walking.js) | 从模型表面计算的分层高度、可走区域连接及下车时的视野避让数据。 |
+| [ride.js](ride.js) | 24 Hz 的 14 站闭合路径，包含坐标、朝向、速度和累计距离。 |
+| [supports.js](supports.js) | 固定 118 个支架的轨道位置和基座高程。与模型和行车路径配套。 |
+| [district.js](district.js) | 围墙外 341 个建筑轮廓、道路和地块，沿用旧版住宅层数规则。© OpenStreetMap contributors，ODbL 1.0。 |
+| [relief.js](relief.js) | 远山高程，来自 Mapzen Skadi。SRTM data courtesy of the U.S. Geological Survey. |
+| [plan.js](plan.js) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。重建轨道时初筛建筑净距。 |
+| [cover.jpg](cover.jpg) · [visit.jpg](visit.jpg) | 从实际浏览器中生成的封面和八处室内外视角。 |
 
-</details>
+模型、材质、通行数据和 [楼层目录](../outline.js) 需要使用同一版。原始压缩包、展开后的 GLB 和测试截图不随网页分发。参见[重建流程](../tools/README_cn.md)、[楼层直达](../FLOORS.md)和[来源说明](../SOURCES.md)。
 
 <a name="stars"></a>
 

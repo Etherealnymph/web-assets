@@ -10,7 +10,11 @@ from pathlib import Path
 
 from journey import ARGS, FOLDERS, open_scene, sync_playwright
 
+# The university directory has its own texture. The school has a separate
+# itinerary stored next to its scene and can be exercised with --campus.
 CAMPUSES = FOLDERS[3:]
+ORIGINS = dict(zip(CAMPUSES, (17, 106, 27)))
+ORIGINS["zhuhai-no1"] = 14
 A = "trace.world.flight"
 SURVEY = """()=>{
  const trace=window.trace,a=trace.world.flight,t=a.tour
@@ -49,7 +53,7 @@ def photo(page, folder, output, name):
 
 def controls(browser, folder, output):
     """Start at a non-default point. Every change of mode comes from a user action."""
-    stop = (17, 106, 27)[CAMPUSES.index(folder)]
+    stop = ORIGINS[folder]
     ctx, p, errors = open_scene(
         browser, folder, 980, 630, True, "?mode=air&trail=sky&stop=" + str(stop)
     )
@@ -180,6 +184,7 @@ def circuit(browser, folder, output, camera=None):
             dist(p.evaluate("trace.p.toArray()"), p.evaluate(A + ".home.toArray()")) < 0.1
         )
         assert not errors, errors
+        return stops
     except Exception:
         print(
             "Last stop",
@@ -194,18 +199,45 @@ def circuit(browser, folder, output, camera=None):
         ctx.close()
 
 
+def pack(camera, order, target):
+    """Build the lazy-loaded preview texture in the same order as visits.js."""
+    from PIL import Image, ImageOps
+
+    columns, w, h = 6, 384, 216
+    paths = [
+        camera / folder / f"{stop}.jpg" for folder in CAMPUSES for stop in order[folder]
+    ]
+    if not paths or len(paths) != len(set(paths)):
+        raise ValueError("Missing or repeated camera stops")
+    sheet = Image.new("RGB", (columns * w, (len(paths) + columns - 1) // columns * h))
+    for i, path in enumerate(paths):
+        with Image.open(path) as frame:
+            tile = ImageOps.fit(frame, (w, h), Image.Resampling.LANCZOS)
+            sheet.paste(tile, (i % columns * w, i // columns * h))
+    sheet.save(target, "WEBP", quality=70, method=6)
+    print(len(paths), "air views", sheet.size, target.stat().st_size, "bytes", flush=True)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--campus", choices=CAMPUSES)
+    parser.add_argument("--campus", choices=ORIGINS)
     parser.add_argument("--photos", type=Path)
     parser.add_argument("--full", action="store_true")
     parser.add_argument("--camera", type=Path, help="save full-loop photos taken with P")
+    parser.add_argument(
+        "--atlas", type=Path, help="pack all camera stops into a WebP sheet"
+    )
     opt = parser.parse_args()
+    if opt.atlas and (not opt.camera or opt.campus or opt.atlas.suffix.lower() != ".webp"):
+        parser.error("--atlas FILE.webp requires --camera DIR without --campus")
+    order = {}
     with sync_playwright() as pw:
         b = pw.chromium.launch(channel="chromium", args=ARGS)
         for campus in [opt.campus] if opt.campus else CAMPUSES:
             if opt.full or opt.camera:
-                circuit(b, campus, opt.photos, opt.camera)
+                order[campus] = circuit(b, campus, opt.photos, opt.camera)
             else:
                 controls(b, campus, opt.photos)
         b.close()
+    if opt.atlas:
+        pack(opt.camera, order, opt.atlas)

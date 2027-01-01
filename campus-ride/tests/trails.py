@@ -7,6 +7,8 @@ from journey import ARGS, open_scene, sync_playwright
 from forecourts import photo
 from interiors import SCENES, OBSERVER, wait
 
+TOURS = (*SCENES, "zhuhai-no1")
+
 SIZES = [(1200, 754), (320, 568), (390, 844), (568, 320), (844, 390), (768, 610)]
 CONTROLS = """()=>{
   const visible = ['#map-trails','#atlas .close','#set-out','[data-trail]','#stops-list [aria-pressed=true]']
@@ -181,11 +183,11 @@ def run(browser, folder, photos):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--campus", choices=SCENES)
+    parser.add_argument("--campus", choices=TOURS)
     parser.add_argument("--photos", type=Path)
     opts = parser.parse_args()
     with sync_playwright() as pw:
         b = pw.chromium.launch(channel="chromium", args=ARGS)
-        for folder in [opts.campus] if opts.campus else SCENES:
+        for folder in [opts.campus] if opts.campus else TOURS:
             run(b, folder, opts.photos)
         b.close()

@@ -51,7 +51,7 @@ def check(browser, folder):
         d.delete()
 
     # True current values through the UI. Check the setting's effect on the rendered camera.
-    assert p.evaluate("TourUI.state.comfort===1")
+    assert p.evaluate("TourUI.state.comfort===(site.sightseeing?3:1)")
     click("board")
     mode("ride")
     silent()
@@ -89,7 +89,13 @@ def check(browser, folder):
     wait("Math.abs(trace.t-37.25)<.001")
     click("launch")
     mode("air")
-    wait("Math.abs(trace.p.y-46)<.15 || trace.p.y>61.85")
+    # The gym overflight can be higher than the ordinary launch pad.
+    # Verify the actual launch rule, including 12 m of climb above clearance.
+    wait("""()=>{
+      const air=trace.world.flight,base=air.home
+      const height=Math.max(site.zh?46:62,base.y+14,air.floor(base.x,base.z)+12)
+      return Math.abs(air.target-height)<.02 && Math.abs(trace.p.y-height)<.15
+    }""")
     key("u")
     mode("ride")
     silent()
@@ -102,7 +108,11 @@ def check(browser, folder):
     slider.fill("145")
     loc("#camera-mode").select_option("0")
     assert p.evaluate("TourUI.state.comfort===0")
+    if p.evaluate("!!site.sightseeing"):
+        loc("#camera-mode").select_option("3")
+        assert p.evaluate("TourUI.state.comfort===3")
     loc("#camera-mode").select_option("1")
+    assert p.evaluate("TourUI.state.comfort===1")
     click("dismiss-drive")
     assert loc("#rate").text_content().endswith("1.45×")
     p.mouse.move(620, 404)
@@ -228,8 +238,54 @@ def check(browser, folder):
         loc(f'[data-chapter="{ch}"]').click()
         loc(f'[data-place="{name}"]').click()
         mode("inside")
+        if loc("#fl-go").count():
+            # Single mesh: entrance, physical walk outside, re-entry and
+            # check the nearest accessible seat on this particular floor.
+            target = p.evaluate("""label => {
+                const place = site.rooms.find(r => r[1] === label)
+                const t = site.directory.entrances.get(place)
+                const seats = t.owner.rooms.filter(r => r.seats.some(p =>
+                   Math.hypot(p.x-r.target.x,p.z-r.target.z)<4.72))
+                seats.sort((a,b)=>ZhCampus.dist(a.target,t)-ZhCampus.dist(b.target,t))
+                return { label: t.name, k: t.k, xyz:[t.x,t.y+1.61,t.z],
+                         seat: seats[0]?.target.key }
+            }""", name)
+            title = f"{name} · {target['k']} 层 · {target['label']}"
+            wait("label=>document.querySelector('#landmark').textContent === label", arg=title)
+            wait("xyz=>trace.p.distanceTo(Campus.vec(...xyz))<.28", arg=target["xyz"])
+            key("v")
+            click("fl-exit")
+            wait("TourUI.main.dataset.mode==='walk'", timeout=17000)
+            wait("label=>!document.querySelector('#enter').hidden && "
+                 "document.querySelector('#enter').textContent.includes(label)", arg=name)
+            key("i")
+            mode("inside")
+            if target.get("seat"):
+                key("v")
+                loc(f'#fl-rooms [data-key="{target["seat"]}"]').click()
+                click("fl-direct")
+                loc("#seat").wait_for(state="visible")
+                key("e")
+                wait("['起身','下床'].includes(document.querySelector('#seat').textContent)")
+                key("e")
+                wait("['就座','上床'].includes(document.querySelector('#seat').textContent)")
+            key("k")
+            shot()
+            key("k")
+            key("i")
+            mode("walk")
+            print("  visit", name, "OK", flush=True)
+            continue
         assert loc("#landmark").text_content() == name
-        hold("w", 1900)
+        # In a building with a floor plan, the entrance can face the
+        # first flight. Walk to a real seat on the ground floor.
+        if p.locator("#floor-walk").is_visible():
+            key("Shift+v")
+            loc("#fl-rooms button").first.click()
+            loc("#stop-floor").wait_for(state="visible")
+            loc("#stop-floor").wait_for(state="hidden", timeout=74000)
+        else:
+            hold("w", 1900)
         key("e")
         assert loc("#seat").text_content() == "起身"
         key("l")
@@ -247,7 +303,17 @@ def check(browser, folder):
         )
         key("i")
         mode("inside")
-        hold("s", 710)
+        if p.locator("#floor-walk").is_visible():
+            key("Shift+v")
+            loc("#fl-ends button").filter(has_text="首层出口").click()
+            loc("#stop-floor").wait_for(state="hidden", timeout=49000)
+            p.keyboard.down("w")
+            try:
+                wait("TourUI.main.dataset.mode==='walk'", timeout=13500)
+            finally:
+                p.keyboard.up("w")
+        else:
+            hold("s", 710)
         mode("walk")
         print("  visit", name, "OK", flush=True)
 
@@ -290,6 +356,7 @@ def check(browser, folder):
     # Never contact the remote site. Provide a local stub for the version manifest.
     ctx.set_offline(False)
 
+    major, minor, _ = map(int, p.evaluate("edition.version").split("."))
     def mock(route):
         route.fulfill(
             status=200,
@@ -297,7 +364,7 @@ def check(browser, folder):
                 id=folder,
                 channel="stable",
                 platform="web",
-                version="1.10.0",
+                version=f"{major}.{max(minor + 1, 10)}.0",
                 date="2026-12-27",
                 note="Test",
             ),
@@ -444,11 +511,19 @@ def mobile(browser, folder):
         loc(f'[data-chapter="{destination}"]').tap()
         loc(f'#visits button[data-place="{name}"]').tap()
         mode("inside")
+        if loc("#fl-direct").count():
+            go("hall-floor")
+            loc("#fl-rooms button[data-kind=room]").first.tap()
+            go("fl-direct")
         go("seat")
         go("lamp")
         go("lesson")
-        go("lamp")
-        go("seat")
+        if loc("#fl-direct").count():
+            go("stop-floor")
+            go("lamp")
+        else:
+            go("lamp")
+            go("seat")
         go("switch")
         mode("walk")
         go("switch")

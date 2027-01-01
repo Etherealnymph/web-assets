@@ -230,6 +230,9 @@
       order(id) {
         return route.stops.findIndex((s) => s.id === id)
       },
+      point(id) {
+        return route.stops[this.order(id)]?.point
+      },
       pick(id) {
         const i = this.order(id)
         if (i >= 0) choose(i)

@@ -200,7 +200,12 @@ window.Campus = (() => {
       this.group = 0
       this.signs = []
     }
-    layer(name = 'solid', range = 1600, group = 0) {
+    // Hide a building's simplified outside shell when looking out from its interior.
+    building(id = 0) {
+      this.facade = id
+      this.layer()
+    }
+    layer(name = 'solid', range = 1600, group = this.facade || 0) {
       this.kind = name
       this.range = range
       this.group = group
@@ -371,7 +376,7 @@ window.Campus = (() => {
       )
     }
     sign(text, x, y, z, w, h, angle = 0, color = '#876538', bg = '', face = 'serif') {
-      this.signs.push({ text, x, y, z, w, h, angle, color, bg, face })
+      this.signs.push({ text, x, y, z, w, h, angle, color, bg, face, facade: this.facade })
     }
     stamp() {
       // Thin building numbers only need two characters. A separate narrow
@@ -444,12 +449,29 @@ window.Campus = (() => {
           g,
           new T.MeshBasicMaterial({
             map: tex,
-            side: T.DoubleSide,
+            side: this.view.site?.zh ? T.FrontSide : T.DoubleSide,
             transparent: true,
             alphaTest: 0.18,
             depthWrite: false,
           }),
         )
+        // Keep a single draw call per atlas. On entry, remove the six indices
+        // of each exterior sign that belongs to the hidden shell.
+        if (batch.some((s) => s.facade)) {
+          const owners = batch.map((s) => s.facade)
+          const indices = g.index.array.slice()
+          o.userData.hideFacade = (id) => {
+            const active = g.index.array
+            let count = 0
+            for (let i = 0; i < owners.length; i++) {
+              if (id && owners[i] === id) continue
+              active.set(indices.subarray(6 * i, 6 * i + 6), count)
+              count += 6
+            }
+            g.setDrawRange(0, count)
+            g.index.needsUpdate = true
+          }
+        }
         this.view.labels.add(o)
       }
     }

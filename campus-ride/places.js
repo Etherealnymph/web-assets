@@ -131,6 +131,21 @@
   function dormPlan(key, place, alternate = false) {
     const name = place[1]
     const variant = (place[6] || place[0]) % 3
+    if (key === 'z') {
+      // A public sample based on historical campus reports, not a room inventory.
+      const balcony = /至美|至善/.test(name)
+      return {
+        layout: 'meihua' + (balcony ? 'Balcony' : 'Window') + variant,
+        capacity: 8,
+        title: '八人间',
+        label: '八人间 · 示意',
+        washroom: '室内卫浴',
+        privateBath: true,
+        balcony,
+        bunk: true,
+        keywords: '八人间 上下铺 卫浴 学生宿舍',
+      }
+    }
     if (key === 's' && /^(欣苑|北区宿舍)/.test(name)) {
       const sample = alternate === 'triple' || alternate === 'six' ? alternate : 'quad'
       const { beds, name: title, next } = shaheOptions[sample]
@@ -209,7 +224,7 @@
     公共卫生间: 'shared',
     套内共用卫浴: 'suite',
   }
-  const sampleTerm = new RegExp('([单双1-6])人(?:间|寝)|' + Object.keys(amenities).join('|'), 'g')
+  const sampleTerm = new RegExp('([单双1-8])人(?:间|寝)|' + Object.keys(amenities).join('|'), 'g')
   function sampleQuery(q, beds = 0, feature = '') {
     const counts = new Set(beds ? [beds] : [])
     const required = new Set(feature ? [feature] : [])
@@ -263,6 +278,8 @@
     if (room?.[5] !== 'dorm') return fallback
     if (!buildingOnly && !fallback.startsWith('参观宿舍样板间')) return fallback
     const plan = dormPlan(site.key, room)
+    if (site.key === 'z')
+      return '八人间示意，沿中间过道走到' + (plan.balcony ? '阳台' : '窗边') + '。按 X 看上铺，按 E 在书桌旁坐下。'
     if (plan.beds) return '欣苑和北区均有三、四、六人样板间。按 V 可切换房型，六人间设室内卫浴。'
     if (plan.switchTo)
       return plan.layout.startsWith('iec')
@@ -356,6 +373,7 @@
         name,
         r?.[1] || '',
         otherNames(r),
+        site.aliases?.[name] || '',
         types[r?.[5]] || '',
         learning[r?.[6]]?.join(' ') || '',
         reading[r?.[1]]?.keywords || '',
@@ -422,12 +440,20 @@
   // Each stop reuses the entrance and forecourt from the campus data.
   // Regular map and ride launches leave the guided walks off.
   const walkTitles = {
-    life: { s: '阳光广场与北区', p: '学园里的四种寝室', y: '两座食堂与学生宿舍' },
-    courts: { s: '西门与老系楼', p: '中心湖西岸', y: '教四与碧玉池' },
-    rooms: { s: '从讲堂去欣苑', p: '从银泉到求是', y: '从一教到北区' },
-    grounds: { s: '从球场到木廊', p: '月洞门里的书香', y: '沿山路看茶园' },
+    life: { z: '宿舍楼和两座饭堂', s: '阳光广场与北区', p: '学园里的四种寝室', y: '两座食堂与学生宿舍' },
+    courts: { z: '三拱门与高三藤廊', s: '西门与老系楼', p: '中心湖西岸', y: '教四与碧玉池' },
+    rooms: { z: '从教室到梦想剧场', s: '从讲堂去欣苑', p: '从银泉到求是', y: '从一教到北区' },
+    grounds: { z: '从梅华西路走向白桥', s: '从球场到木廊', p: '月洞门里的书香', y: '沿山路看茶园' },
   }
   const loops = {
+    z: [
+      [38, '到一层坐下看黑板'],
+      [39, '穿过教学区外廊'],
+      [41, '去横廊另一端'],
+      [31, '进馆看校园变迁'],
+      [33, '在游泳馆旁看教学区'],
+      [8, '挑一张座位看大屏'],
+    ],
     s: [
       [20, '坐下切换投影'],
       [17, '进教室看板书'],
@@ -452,6 +478,16 @@
   // Mixed walks stop at both buildings and outdoor viewpoints. Each
   // position is reused from the map so directions, walking and flying agree.
   const grounds = {
+    z: [
+      [0, '站在校名墙前'],
+      [1, '走到双塔与题字石之间'],
+      [30, '抬头找天文台'],
+      [12, '看回廊与雕塑'],
+      [2, '沿棕榈大道向北'],
+      [35, '到池畔看状元亭'],
+      [36, '走向白桥南端'],
+      [20, '穿过小桥看生活区'],
+    ],
     s: [
       [48, '绕到分隔网另一边'],
       [47, '穿行于球台之间'],
@@ -474,6 +510,15 @@
     ],
   }
   const courts = {
+    z: [
+      [4, '从泉边看拱门'],
+      [14, '走上入口台阶'],
+      [15, '看桃色外廊'],
+      [5, '上石阶进图书馆'],
+      [17, '沿藤架穿庭院'],
+      [16, '进教室看看'],
+      [18, '参观球馆与看台'],
+    ],
     s: [
       [51, '从西门看体育馆'],
       [50, '进老三系楼看 PN 结'],
@@ -497,6 +542,16 @@
     ],
   }
   const life = {
+    z: [
+      [48, '去窗边看耕读园'],
+      [49, '试一试上铺视角'],
+      [47, '走过球场边'],
+      [27, '进一饭找张长桌'],
+      [50, '从入口看中庭'],
+      [28, '到尔雅堂看外梯'],
+      [25, '看看宿舍阳台'],
+      [26, '去圆形花坛旁'],
+    ],
     s: [
       [10, '穿过阳光餐厅'],
       [26, '看万友餐厅外廊'],
@@ -527,7 +582,7 @@
       const room = site.rooms?.find((r) => r[0] === id)
       const point = places[id]
       if (!point || (!room && trail === 'rooms')) return null
-      return { id, room, point, name: room?.[1] ?? point[0], hint }
+      return { id, room, point, name: site.zh ? point[0] : room?.[1] ?? point[0], hint }
     })
     return stops?.every(Boolean) ? stops : null
   }

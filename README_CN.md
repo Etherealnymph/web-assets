@@ -60,7 +60,7 @@
 | **校园取景与步行导览** | 从一张实机图选地点，穿过六座校园里的教学楼、图书馆和宿舍。 | [中文](campus-ride/README_cn.md) · [EN](campus-ride/README_en.md) | [漫游](https://etherealnymph.github.io/web-assets/campus-ride/visits.html) |
 | **清水河上空 · 电子科技大学** | 从校门到图书馆，乘车看清水河校区的 26 个站点。 | [中文](uestc-campus/README_cn.md) · [EN](uestc-campus/README_en.md) | [打开](https://etherealnymph.github.io/web-assets/uestc-campus/) |
 | **环华科过山车 · 华中科技大学** | 穿过喻家山脚的绿荫，从空中俯瞰醉晚亭。 | [中文](hust-coaster/README_cn.md) · [EN](hust-coaster/README_en.md) | [打开](https://etherealnymph.github.io/web-assets/hust-coaster/)<br>[源码 ZIP](https://etherealnymph.github.io/web-assets/hust-coaster/HUST-source.zip) |
-| **凤凰山下 · 珠海一中** | 绕梅华西路校本部一圈，去格致楼和立德楼看看。 | [中文](zhuhai-no1/README_cn.md) · [EN](zhuhai-no1/README_en.md) | [打开](https://etherealnymph.github.io/web-assets/zhuhai-no1/) |
+| **凤凰山下 · 珠海一中** | 乘 14 站环线，走进 29 栋楼，沿楼梯和连廊去教室、图书馆和报告厅。 | [中文](zhuhai-no1/README_cn.md) · [EN](zhuhai-no1/README_en.md) · [逐层清单](zhuhai-no1/FLOORS.md) | [打开](https://etherealnymph.github.io/web-assets/zhuhai-no1/) |
 | **沙河银杏 · 电子科技大学** | 走进银杏树下的老校区，再去馆后花园坐一会儿。 | [中文](uestc-shahe/README_cn.md) · [EN](uestc-shahe/README_en.md) | [漫游](https://etherealnymph.github.io/web-assets/uestc-shahe/index.html) |
 | **湖上紫金港 · 浙江大学** | 沿湖看 28 个站点，走进观通堂和临水报告厅。 | [中文](zju-zijingang/README_cn.md) · [EN](zju-zijingang/README_en.md) | [漫游](https://etherealnymph.github.io/web-assets/zju-zijingang/index.html) |
 | **玉泉山径 · 浙江大学** | 沿山径走进第一教学大楼，在展廊里调信号、看齿轮。 | [中文](zju-yuquan/README_cn.md) · [EN](zju-yuquan/README_en.md) | [漫游](https://etherealnymph.github.io/web-assets/zju-yuquan/index.html) |
@@ -104,7 +104,7 @@
 | **Zhejiang University · Yuquan · 工程工具<br>`tools`** | 根据脚本名称找到资源准备、构建与检查入口。运行前核对输入文件和输出目录。 | [中文](zju-yuquan/tools/README_cn.md) · [EN](zju-yuquan/tools/README_en.md) | [文件](https://github.com/Etherealnymph/web-assets/tree/main/zju-yuquan/tools) |
 | **Campus Field Guide · 工程工具<br>`tools`** | 根据脚本名称找到资源准备、构建与检查入口。运行前核对输入文件和输出目录。 | [中文](campus-ride/tools/README_cn.md) · [EN](campus-ride/tools/README_en.md) | [文件](https://github.com/Etherealnymph/web-assets/tree/main/campus-ride/tools) |
 | **HUST · Main Campus · 工程工具<br>`tools`** | 根据脚本名称找到资源准备、构建与检查入口。运行前核对输入文件和输出目录。 | [中文](hust-coaster/tools/README_cn.md) · [EN](hust-coaster/tools/README_en.md) | [文件](https://github.com/Etherealnymph/web-assets/tree/main/hust-coaster/tools) |
-| **Zhuhai No. 1 High School · 工程工具<br>`tools`** | 根据脚本名称找到资源准备、构建与检查入口。运行前核对输入文件和输出目录。 | [中文](zhuhai-no1/tools/README_cn.md) · [EN](zhuhai-no1/tools/README_en.md) | [文件](https://github.com/Etherealnymph/web-assets/tree/main/zhuhai-no1/tools) |
+| **Zhuhai No. 1 High School · 工程工具<br>`tools`** | 从提供的模型包重建校园，检查 121 个楼层、楼梯、走廊和连廊。 | [中文](zhuhai-no1/tools/README_cn.md) · [EN](zhuhai-no1/tools/README_en.md) | [文件](https://github.com/Etherealnymph/web-assets/tree/main/zhuhai-no1/tools) |
 | **UESTC · Qingshuihe · 工程工具<br>`tools`** | 根据脚本名称找到资源准备、构建与检查入口。运行前核对输入文件和输出目录。 | [中文](uestc-campus/tools/README_cn.md) · [EN](uestc-campus/tools/README_en.md) | [文件](https://github.com/Etherealnymph/web-assets/tree/main/uestc-campus/tools) |
 | **web-assets · 站点构建** | 在仓库外的全新目录中准备站点文件。构建器从 Git 索引读取文件列表。 | [中文](.github/README_cn.md) · [EN](.github/README_en.md) | [文件](https://github.com/Etherealnymph/web-assets/blob/main/.github/build_pages.py) |
 
@@ -121,7 +121,7 @@
 | **沙河银杏 · 电子科技大学 · 路线与场景** | 对照路线、校园布局与地形文件，沿途核对站点和转弯位置。 | [中文](uestc-shahe/assets/README_cn.md) · [EN](uestc-shahe/assets/README_en.md) | [文件](https://github.com/Etherealnymph/web-assets/blob/main/uestc-shahe/assets/ride.js) |
 | **玉泉山径 · 浙江大学 · 路线与场景** | 对照路线、校园布局与地形文件，沿途核对站点和转弯位置。 | [中文](zju-yuquan/assets/README_cn.md) · [EN](zju-yuquan/assets/README_en.md) | [文件](https://github.com/Etherealnymph/web-assets/blob/main/zju-yuquan/assets/ride.js) |
 | **湖上紫金港 · 浙江大学 · 路线与场景** | 对照路线、校园布局与地形文件，沿途核对站点和转弯位置。 | [中文](zju-zijingang/assets/README_cn.md) · [EN](zju-zijingang/assets/README_en.md) | [文件](https://github.com/Etherealnymph/web-assets/blob/main/zju-zijingang/assets/ride.js) |
-| **凤凰山下 · 珠海一中 · 路线与场景** | 对照路线、校园布局与地形文件，沿途核对站点和转弯位置。 | [中文](zhuhai-no1/assets/README_cn.md) · [EN](zhuhai-no1/assets/README_en.md) | [打开](https://etherealnymph.github.io/web-assets/zhuhai-no1/) |
+| **凤凰山下 · 珠海一中 · 路线与场景** | 查看模型、材质、可步行表面、轨道和实机截图的对应关系。 | [中文](zhuhai-no1/assets/README_cn.md) · [EN](zhuhai-no1/assets/README_en.md) | [打开](https://etherealnymph.github.io/web-assets/zhuhai-no1/) |
 | **环华科过山车 · 华中科技大学 · 路线与场景** | 对照路线、校园布局与地形文件，沿途核对站点和转弯位置。 | [中文](hust-coaster/assets/README_cn.md) · [EN](hust-coaster/assets/README_en.md) | [打开](https://etherealnymph.github.io/web-assets/hust-coaster/) |
 
 </details>
@@ -170,7 +170,7 @@ python serve.py --open
 | 校园 | 车站 | 一倍速每圈 | 游览说明 |
 | --- | ---: | ---: | --- |
 | [电子科技大学 · 清水河校区](uestc-campus/index.html) | 26 | 05:13 | [站点与取景](uestc-campus/README_cn.md) |
-| [珠海市第一中学 · 梅华西路校本部](zhuhai-no1/index.html) | 14 | 02:33 | [站点与取景](zhuhai-no1/README_cn.md) |
+| [珠海市第一中学 · 梅华西路校本部](zhuhai-no1/index.html) | 14 | 02:29 | [站点与楼层](zhuhai-no1/README_cn.md) |
 | [华中科技大学 · 主校区](hust-coaster/index.html) | 17 | 03:55 | [站点与取景](hust-coaster/README_cn.md) |
 | [电子科技大学 · 沙河校区](uestc-shahe/index.html) | 20 | 03:18 | [站点与取景](uestc-shahe/README_cn.md) |
 | [浙江大学 · 紫金港校区](zju-zijingang/index.html) | 28 | 07:46 | [站点与取景](zju-zijingang/README_cn.md) |

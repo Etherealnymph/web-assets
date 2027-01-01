@@ -32,26 +32,69 @@
 
 [Source folder](https://github.com/Etherealnymph/web-assets/tree/main/campus-ride/tests)
 
-<details>
-<summary>Project files · 17</summary>
+## Checking walks and flights
 
+Run these commands in this directory with Python, Playwright and Chromium. Screenshots are optional.
+
+```powershell
+python -B pool.py --campus uestc-shahe
+node ../../zhuhai-no1/tests/traverse.cjs --all
+node ../../zhuhai-no1/tests/guide.cjs --both --passages
+python -B ../../zhuhai-no1/tests/anchors.py
+python -B ../../zhuhai-no1/tests/views.py
+python -B grounds.py --campus zhuhai-no1 --trail courts
+python -B flyovers.py --campus zhuhai-no1 --full
+```
+
+The [Zhuhai floor list](../../zhuhai-no1/FLOORS.md) covers 29 buildings, 121 levels, 52 staircases, 491 passages and 15 groups of connecting walkways. For coordinate comparisons, stair replays, departures and browser checks see the [school build guide](../../zhuhai-no1/tools/README_en.md).
+
+For the four Zhuhai walks, pass `grounds`, `courts`, `life` or `rooms` to [grounds.py](grounds.py) with `--trail`. The default campuses are Shahe, Zijingang and Yuquan.
+
+`python -B flyovers.py --camera DIR --atlas FILE.webp` uses the in-game P key and Pillow to pack the 60 university views in flight order. Review the output in a temporary folder before replacing [flights.webp](../flights.webp). Zhuhai has a separate 24-stop flight.
+
+<details>
+<summary>Project files · 36</summary>
+
+- [agri.py](agri.py)
 - [browser.py](browser.py)
+- [bunks.py](bunks.py)
 - [circuits.py](circuits.py)
 - [clearance.js](clearance.js)
 - [clearance.py](clearance.py)
 - [connections.py](connections.py)
+- [courts.py](courts.py)
+- [dining.py](dining.py)
 - [directory.py](directory.py)
 - [entries.py](entries.py)
+- [flyovers.py](flyovers.py)
+- [foothill.py](foothill.py)
+- [forecourts.py](forecourts.py)
+- [frames.py](frames.py)
+- [grounds.py](grounds.py)
 - [interiors.py](interiors.py)
 - [itinerary.py](itinerary.py)
 - [journey.py](journey.py)
 - [lake.py](lake.py)
+- [lectures.py](lectures.py)
+- [traverse.cjs](../../zhuhai-no1/tests/traverse.cjs)
+- [guide.cjs](../../zhuhai-no1/tests/guide.cjs)
+- [exit.cjs](../../zhuhai-no1/tests/exit.cjs)
+- [views.py](../../zhuhai-no1/tests/views.py)
+- [anchors.py](../../zhuhai-no1/tests/anchors.py)
+- [passage.py](passage.py)
 - [patrol.py](patrol.py)
+- [pool.py](pool.py)
 - [ramble.py](ramble.py)
+- [rare.py](rare.py)
+- [residences.py](residences.py)
 - [seasons.py](seasons.py)
+- [stacks.py](stacks.py)
 - [tours.py](tours.py)
+- [trails.py](trails.py)
 - [updates.py](updates.py)
 - [weather.py](weather.py)
+- [weixue.py](weixue.py)
+- [wings.py](wings.py)
 
 </details>
 

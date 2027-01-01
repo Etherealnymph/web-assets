@@ -77,6 +77,7 @@
       air = new Campus.Flight(world, site)
     air.connect()
     const hall = new Campus.Hall(world, site)
+    const access = Campus.school?.access?.(site, field)
     const garden = site.readingGarden ? new Campus.GardenBook(site, world, hall) : null
     let gardenView = null
     let anchor = null,
@@ -86,6 +87,9 @@
       invited = null,
       returnDoor = false,
       pendingDoor = null,
+      pendingEntry = null,
+      nearbyEntry = null,
+      approach = null,
       dismissWalkHint = null,
       seatedView = null
     let time = 0,
@@ -104,6 +108,7 @@
       elapsed = 0,
       walked = 0,
       selected = -1,
+      walkView = null,
       dirty = true,
       scrub = false,
       jog = false
@@ -126,7 +131,45 @@
       site.rooms && Campus.ProjectorView
         ? new Campus.ProjectorView(ui, hall, lesson, () => map.show())
         : null
+    const school = Campus.SchoolGuide
+      ? new Campus.SchoolGuide(hall, main, (d) => {
+          if (!hall.active || !hall.wing) return
+          if (hall.seated) sit()
+          clear()
+          if (!d) hall.wing.cancel()
+          else if (!hall.wing.go(d)) toast('当前位置暂时无法引路，请先走到过道')
+          school.refresh(yaw)
+          view.focus({ preventScroll: true })
+        })
+      : null
+    access?.connect((entry) => {
+      if (entry.walkPoint) {
+        const {x,y,z} = entry.walkPoint
+        if (!walk(vec(x,y+1.65,z), true)) return
+        walkView = entry.walkPoint
+        heading = yaw = wantYaw = entry.angle
+        pitch = wantPitch = entry.pitch
+        transition()
+        toast(entry.label)
+        return
+      }
+      if (!entry.street) return visit(entry.place, true, false, null, entry)
+      const [x, z] = entry.street.point(0, 1.22)
+      walk(vec(x, field.level(x, z) + 1.65, z))
+      heading = yaw = wantYaw = entry.street.a
+      pitch = wantPitch = -0.073
+      toast(
+        entry.label +
+          ' · ' +
+          entry.caption +
+          '　·　向前上楼' +
+          (entry.place[0] === 28 ? '，在平台向左折返' : ''),
+        3400,
+      )
+    })
     const lock = () =>
+      access?.dialog.open ||
+      school?.dialog.open ||
       projection?.box.open ||
       handset?.box.open ||
       atlas.open ||
@@ -270,7 +313,7 @@
       main.removeAttribute('data-preview')
       $('board').focus({ preventScroll: true })
     }
-    function transition() {
+    function transition(keepWalking = false) {
       if (garden?.active) {
         garden.close()
         main.removeAttribute('data-reading')
@@ -279,7 +322,10 @@
       arrivalView = null
       freeLook = 0
       drive.hide()
-      clear()
+      if (!keepWalking) clear()
+      else last = 0
+      access?.reset()
+      if (access) $('stairs').hidden = !walking || air.active || hall.active
       main.dataset.mode = hall.active ? 'inside' : air.active ? 'air' : walking ? 'walk' : 'ride'
       $('flight').hidden = $('return').hidden = $('overlook').hidden = !air.active
       $('launch').hidden = air.active || hall.active
@@ -293,21 +339,23 @@
         }
       }
       if (exhibit) $('open-gallery').hidden = !hall.active || hall.layout !== 'yqGallery'
+      if (hall.wing?.plan.direct) $('seat').hidden = $('lesson').hidden = true
       $('seat').textContent = '就座'
       $('lesson').textContent = hall.action
       $('lesson').title = hall.action + ' (L)'
+      school?.refresh()
       if (hall.active) main.dataset.room = hall.kind
       else delete main.dataset.room
       $('lamp').textContent = hall.lights ? '关灯' : '开灯'
       $('enter').hidden = true
       near = null
       returnDoor = false
-      pendingDoor = null
+      pendingDoor = pendingEntry = nearbyEntry = approach = null
       $('home').querySelector('small').textContent = hall.active ? hall.label : site.campus
       $('jog').lastChild.textContent = air.active ? '加速' : '快走'
       for (const id of ['play', 'stop', 'rate']) $(id).hidden = walking
       $('jog').hidden = !walking
-      $('pad').hidden = !walking || !(mobile.matches || main.hasAttribute('data-touch'))
+      $('pad').hidden = !walking || !(site.zh || mobile.matches || main.hasAttribute('data-touch'))
       main.querySelector('.timeline').hidden = walking
       if (hall.active) glyph('switch', 'door', '出楼')
       else if (air.active) glyph('switch', 'walk', '落地')
@@ -320,12 +368,12 @@
       view.focus({ preventScroll: true })
       update(0)
     }
-    function visit(place, fromMap = false, annex = false, view) {
+    function visit(place, fromMap = false, annex = false, view, entry) {
       if (lost) return
       if (fromMap) {
         // The pair of teaching wings in Zhuhai share a chapter but have different doors.
         const entry = places[place[0]].slice()
-        if (site.zh)
+        if (site.zh && place[0] === 2)
           entry.splice(2, 4, place[2] + (place[2] < 0 ? 6 : -6), place[3], place[2], place[3])
         else if (Math.hypot(entry[2] - place[2], entry[3] - place[3]) > 25) {
           // A large forecourt can put a station beyond its building's door.
@@ -336,7 +384,7 @@
           entry.splice(2, 4, place[2] + dx * factor, place[3] + dz * factor, place[2], place[3])
           entry[7] = Math.min(entry[7] || 2.3, 3.3)
         }
-        walk(entry)
+        if (!walk(entry, !!site.directory)) return
       }
       if (!walking || air.active || hall.active) return
       guide.pauseVisit(place)
@@ -350,11 +398,24 @@
         ? { heading: place[4] + PI, yaw: place[4] + PI, pitch: -0.047, zoom: 1 }
         : { heading, yaw, pitch, zoom }
       invited = place
-      enterSpace(place, annex, view)
+      // Keep the atlas sample and its photographed furniture as a direct
+      // destination. A physical doorway opens the full residential floor.
+      const tour = !fromMap && place[5] === 'dorm' && Campus.boarding?.[place[1]]
+      if (entry?.outside) {
+        const [x, z] = entry.outside
+        position.set(x, field.level(x, z) + 1.65, z)
+      }
+      if (entry && (!fromMap || entry.outside)) {
+        const out = entry.angle + PI
+        door = { heading: out, yaw: out, pitch: -0.06, zoom: 1 }
+      }
+      enterSpace(place, tour || entry?.tour ? 'tour' : annex, view, entry)
     }
-    function enterSpace(place, annex = false, view) {
+    function enterSpace(place, annex = false, view, entry) {
       seatedView = null
       main.removeAttribute('data-reading')
+      const approach = yaw,
+        tilt = pitch
       hall.visit(place, annex)
       const shot = hall.frame(view)
       yaw = wantYaw = heading = hall.heading
@@ -365,7 +426,20 @@
         hall.classroomSpec?.pitch ??
         0.017
       zoom = wantZoom = 1
-      transition()
+      if (entry && hall.wing) {
+        const { x, z, level = 0 } = entry
+        const w = hall.wing
+        hall.pos.set(x, entry.eyeY ?? 1.61 + level * w.plan.pitch, z)
+        w.update(entry.pin)
+        yaw = wantYaw = heading = (entry.yaw ?? approach) - w.plan.origin.a
+        pitch = wantPitch = entry.pitch ?? tilt
+      }
+      if (entry?.gym) {
+        hall.pos.set(entry.x, 1.61, entry.z)
+        yaw = wantYaw = heading = entry.yaw
+        pitch = wantPitch = -0.19
+      }
+      transition(!!entry?.moving)
       if (view === 'bunk' && hall.kind === 'dorm' && hall.lofts.length) {
         sit({ loft: hall.nearestLoft() })
         toast(hall.title + '　·　点下床、按 X 或向前走，回到床边', 3450)
@@ -373,6 +447,8 @@
     }
     function changeFloor() {
       if (!hall.active || !hall.switchTo) return
+      if (hall.wing && !hall.canProject) return school.show()
+      if (hall.dormTour) return enterSpace(hall.place, 'tour')
       const landing = hall.landing
       if (landing) {
         if (hall.seated) sit()
@@ -390,6 +466,33 @@
       enterSpace(hall.place, hall.residence?.next ?? !hall.annex)
     }
     function throughExit(gate) {
+      if (gate?.outside) {
+        const [x, z] = gate.outside
+        position.set(x, gate.eyeY ?? field.level(x, z) + 1.65, z)
+        const angle = yaw + hall.wing.plan.origin.a
+        door = { heading: angle, yaw: angle, pitch, zoom }
+        return leaveHall(true, true)
+      }
+      const link = gate?.bridge
+      if (link) {
+        const next = site.rooms.find((r) => r[6] === link.id)
+        if (!next) return
+        const a = next[4]
+        position.copy(field.nearest(next[2] - 3.33 * Math.sin(a), next[3] + 3.33 * Math.cos(a)))
+        door = { heading: a + PI, yaw: a + PI, pitch: -0.045, zoom: 1 }
+        invited = next
+        guide.pauseVisit(next)
+        hall.visit(next)
+        hall.pos.set(link.u, 1.61 + link.level * hall.wing.plan.pitch, link.v)
+        hall.wing.update()
+        wantYaw += link.angle
+        yaw += link.angle
+        heading = wantYaw
+        seatedView = null
+        transition()
+        toast('已到' + link.name + ' · ' + (link.level + 1) + ' 层', 1900)
+        return
+      }
       const between = hall.annex?.through?.between
       if (gate === 'floor' || (hall.annex && (!between || gate?.[0] === hall.place[0])))
         return changeFloor()
@@ -414,8 +517,14 @@
         toast(places[gate[0]][0] + ' · 已穿过' + gate[1])
       } else leaveHall()
     }
-    function leaveHall(render = true) {
+    function leaveHall(render = true, keepWalking = false) {
       if (!hall.active) return
+      const porch = render && !keepWalking && access?.departure?.(hall)
+      if (porch) {
+        position.set(porch.x, porch.y + 1.65, porch.z)
+        door = { heading: porch.angle, yaw: porch.angle, pitch: -0.065, zoom: 1 }
+        invited = hall.place
+      }
       hall.leave()
       main.removeAttribute('data-reading')
       seatedView = null
@@ -425,7 +534,7 @@
       yaw = wantYaw = door.yaw
       door = null
       if (!render) return
-      transition()
+      transition(keepWalking)
       toast('已回到校园')
     }
     function invite() {
@@ -433,8 +542,13 @@
         leaveHall()
         return
       }
+      if (nearbyEntry) return visit(nearbyEntry.place, false, false, null, nearbyEntry)
       if (near) {
         visit(near)
+        return
+      }
+      if (approach) {
+        access.lead(guide, position, approach)
         return
       }
       const list = Campus.rooms(site),
@@ -499,6 +613,17 @@
         $('notice').hidden = true
         seatedView = { yaw, pitch, zoom }
       }
+      if (
+        !hall.seated &&
+        hall.wing?.stair &&
+        Math.abs(hall.pos.y - 1.61 - hall.wing.level * hall.wing.plan.pitch) > 0.12
+      ) {
+        return toast('请先走完楼梯，再到房间就座')
+      }
+      if (hall.boarding && !hall.seated && hall.wing.room?.types[hall.wing.level] !== 'bunk') {
+        return toast('请先走入寝室，按 V 可选择房间')
+      }
+      hall.wing?.cancel()
       hall.seat(chair)
       $('seat').textContent = hall.onBunk ? '下床' : hall.seated ? '起身' : '就座'
       $('lesson').textContent = hall.action
@@ -524,6 +649,8 @@
         return
       }
       if (!hall.active) return
+      if (hall.waypoint) return hall.waypoint()
+      if (hall.boarding) return enterSpace(hall.place)
       if (hall.reading) hall.turnPage()
       else if (hall.readingRoom) sit()
       else if (hall.kind === 'dorm') {
@@ -674,7 +801,7 @@
       )
       return true
     }
-    function walk(target) {
+    function walk(target, entering = false) {
       if (lost) return
       if (garden?.active) standOutside()
       invited = null
@@ -720,6 +847,9 @@
       go()
       walking = true
       elapsed = Math.max(elapsed, time)
+      // A mapped indoor visit saves this point for Exit. Its own transition
+      // draws the destination immediately, avoiding a frame at the doorstep.
+      if (entering === true) return true
       transition()
       dismissWalkHint = toast(
         touched
@@ -727,7 +857,11 @@
           : ch
             ? ch[0] +
               '　·　' +
-              (mobile.matches ? '左侧摇杆移动，右侧滑动看四周' : 'WASD 行走，拖动看四周')
+              (mobile.matches
+                ? '左侧摇杆移动，右侧滑动看四周'
+                : site.zh
+                  ? '摇杆或 WASD 行走，拖动看四周'
+                  : 'WASD 行走，拖动看四周')
             : '已下车　·　' + (mobile.matches ? '用左侧摇杆移动' : '按 WASD 移动，Shift 快走'),
         3200,
       )
@@ -898,10 +1032,17 @@
         if ($('home').querySelector('small').textContent !== label)
           $('home').querySelector('small').textContent = label
       }
+      // A named outdoor view can be closer to a different tour stop. Keep
+      // its own address while the visitor is looking around at that point.
+      if (walkView && (!walking || hall.active || air.active ||
+          Math.hypot(position.x - walkView.x, position.z - walkView.z) > 3.5)) {
+        walkView = null
+        selected = -1
+      }
       if (selected !== next) {
         selected = next
-        $('landmark').textContent = hall.active ? hall.title : places[selected][0]
-        $('landmark').title = places[selected][6]
+        $('landmark').textContent = hall.active ? hall.title : walkView?.label || places[selected][0]
+        $('landmark').title = walkView?.label || places[selected][6]
       }
       if (walking && !hall.active && !air.active) {
         if (garden) {
@@ -911,16 +1052,30 @@
           if (seat && !garden.active && $('seat').textContent !== '坐下阅读')
             $('seat').textContent = '坐下阅读'
         }
-        const destination = guide.follow(position, yaw)
+        const destination = guide.follow(position, yaw, freeLook <= 0 && !pointers.size)
         if (destination && freeLook <= 0 && !pointers.size) arrivalView = destination
         if (destination && site.rooms)
           invited = site.rooms.find((r) => places[r[0]] === destination) || null
-        const suggest = Campus.nearby(site, position, invited)
+        const approaching = guide.moving && guide.landmark?.entrance
+        const mainDoor = approaching ? null : Campus.nearby(site, position, invited)
+        nearbyEntry = approaching ? null : access?.near(position, yaw, mainDoor)
+        const suggest = nearbyEntry?.place || mainDoor
         if (suggest !== invited) invited = null
-        if (near !== suggest) {
+        if (site.directory && suggest !== near && !walkView) {
+          // A signed door and the nearest scenic camera might be on
+          // opposite wings. Show the wing the visitor can actually enter.
+          $('landmark').textContent = suggest ? suggest[1] + '入口' : places[selected][0]
+          $('landmark').title = suggest ? '进入' + suggest[1] : places[selected][6]
+        }
+        const way = !suggest && !guide.path && !guide.busy && !guide.trip
+          ? access?.approach?.(selected, position, true) || null
+          : null
+        if (near !== suggest || approach !== way) {
           near = suggest
-          $('enter').hidden = !near || !!garden?.active
+          approach = way
+          $('enter').hidden = (!near && !way) || !!garden?.active
           if (near) glyph('enter', 'door', '进入' + near[1])
+          else if (way) glyph('enter', 'walk', '走到' + (way.place || way.site.place)[1] + '门口')
         }
       }
       if (air.active) {
@@ -1031,6 +1186,22 @@
           }
         }
         if (hall.active) {
+          if (hall.wing?.goal) {
+            if (len > 0.06 || keysX || keysY) hall.wing.cancel()
+            else {
+              const look = hall.wing.guide(dt, yaw)
+              const arc = Math.atan2(Math.sin(look.yaw - yaw), Math.cos(look.yaw - yaw))
+              // guide() already limits radians per second. Applying the mouse
+              // smoothing again makes a turn take longer at high frame rates.
+              yaw = wantYaw = yaw + arc
+              wantPitch = look.pitch
+              if (look.transfer) returnDoor = look.transfer
+              if (look.notice) {
+                heading = wantYaw
+                toast(look.notice, 1800)
+              }
+            }
+          }
           if (len > 0.06) {
             if (hall.seated) sit()
             const step =
@@ -1038,7 +1209,9 @@
                 Math.max(len, 1),
               s = Math.sin(yaw),
               c = Math.cos(yaw)
-            returnDoor = hall.move((x * c - z * s) * step, (x * s + z * c) * step)
+            const dx = (x * c - z * s) * step,
+              dz = (x * s + z * c) * step
+            returnDoor = access?.exit(hall.wing, dx, dz) || hall.move(dx, dz)
             // Part the curtain before crossing, from either side of the balcony.
             if (
               hall.residence?.balcony &&
@@ -1081,11 +1254,14 @@
             c = Math.cos(yaw)
           const dx = (x * c - z * s) * step,
             dz = (x * s + z * c) * step
-          field.walk(position, dx, dz)
-          if (site.rooms && z < -0.27) {
+          const tread = access?.climb(position, dx, dz)
+          if (tread && tread !== true) pendingEntry = tread
+          if (!tread) field.walk(position, dx, dz)
+          if (!tread && site.rooms && z < -0.27) {
             const candidate = Campus.nearby(site, position, invited)
             if (candidate && Campus.crossed(candidate, position, dx, dz)) pendingDoor = candidate
           }
+          if (!tread && !pendingDoor && access) pendingEntry = access.cross(u, v, dx, dz)
           walked += Math.hypot(position.x - u, position.z - v)
         } else if (guide.moving) {
           const u = position.x,
@@ -1136,6 +1312,7 @@
       if (guide.mesh) guide.mesh.visible = !clean && !photo && !air.active
       if (hall.active) {
         hall.paint(pose.p, pose.q, pose.fov / zoom, elapsed)
+        if (hall.wing) school.refresh(yaw)
         return
       }
       world.draw(pose.p, pose.q, pose.fov / zoom, elapsed, !walking)
@@ -1146,7 +1323,7 @@
       last = at
       const active =
         dirty ||
-        (hall.active && hall.lessonView?.moving) ||
+        (hall.active && (hall.lessonView?.moving || hall.wing?.goal)) ||
         air.motion ||
         guide.moving ||
         arrivalView ||
@@ -1174,6 +1351,12 @@
         cleanMode(false)
         walk(chapters[stop.index])
         toast('已到「' + stop.name + '」　·　G 回到列车', 3000)
+        return
+      }
+      if (pendingEntry) {
+        const target = pendingEntry
+        pendingEntry = null
+        visit(target.place, false, false, null, { ...target, moving: true })
         return
       }
       if (pendingDoor) {
@@ -1211,11 +1394,11 @@
     let coverTime = 0,
       needCover = true
     const vantage = car.pose(
-      { q: 12.05, s: 124.1, y: 0.1, p: 388.7, h: 232, z: 5.38 }[site.key] || 0,
+      { q: 12.05, s: 124.1, y: 0.1, p: 388.7, h: 232, z: 1.33 }[site.key] || 0,
       1,
     )
     function preview(at) {
-      const special = state.weather !== 0 || state.season !== 2 || state.daypart !== 1
+      const special = state.weather !== 0 || state.season !== (site.zh ? 1 : 2) || state.daypart !== 1
       if (!special && world.weather.phase === 1) {
         main.removeAttribute('data-preview')
         return
@@ -1223,7 +1406,7 @@
       if (!needCover && !world.weather.active) return
       if (!needCover && at - coverTime < (world.weather.phase < 1 ? 30 : 80)) return
       world.weather.update(coverTime ? clamp((at - coverTime) * 0.001, 0, 0.12) : 0.016)
-      world.draw(vantage.p, vantage.q, 0.93, 1, true)
+      world.draw(vantage.p, vantage.q, 0.93, 1, !site.sightseeing)
       main.dataset.preview = 'yes'
       needCover = false
       coverTime = at
@@ -1334,6 +1517,7 @@
       orbit,
       ...($('cruise') ? { cruise: () => cruise() } : {}),
       startwalk: () => walk(chapters[0]),
+      ...($('startplaces') ? { startplaces: () => school?.browse ? school.browse() : map.show(site.rooms[0][0]) } : {}),
       home: cover,
       map: map.show,
       info: map.show,
@@ -1388,7 +1572,8 @@
         'translate(' + stick.x * r.width * 0.315 + 'px,' + stick.y * r.height * 0.315 + 'px)'
     }
     pad.onpointerdown = (e) => {
-      if (stick.id !== null) return
+      if (stick.id !== null || e.button !== 0) return
+      if (hall.active && hall.wing?.goal) hall.wing.cancel()
       stick.id = e.pointerId
       pad.setPointerCapture(e.pointerId)
       movePad(e)
@@ -1411,6 +1596,17 @@
         if (walking) $('pad').hidden = false
       }
     })
+    if (site.zh) {
+      // A native fling can swallow the next button tap after a fast swipe.
+      // Keep short taps on the scene available for doors and signs.
+      const drag = (e) => {
+        if (!e.cancelable) return
+        if (e.currentTarget === pad || [...pointers.values()].some((pt) => pt.move > 5))
+          e.preventDefault()
+      }
+      for (const surface of [view, pad])
+        surface.addEventListener('touchmove', drag, { passive: false })
+    }
     // Opening a dialog during pointerup can put its buttons under the
     // compatibility click on touch screens. Wait for that click on the canvas.
     let tapModal
@@ -1445,6 +1641,7 @@
         return
       }
       if (air.active && (dx || dy)) air.free()
+      if (hall.active && pt.move > 5) hall.wing?.cancel()
       if (dx || dy) arrivalView = null
       const k =
         (state.direction * state.sense * 0.01 * 2.32) /
@@ -1467,6 +1664,7 @@
       if (!hall.active) {
         const stop = world.readBoard?.(x, y, field)
         if (Number.isInteger(stop)) tapModal = () => map.show(stop)
+        else if (nearbyEntry && access.hit(nearbyEntry, world.cam, x, y)) invite()
         else if (site.rooms && near && Campus.doorHit(near, world.cam, x, y, field)) visit(near)
         return
       }
@@ -1479,7 +1677,9 @@
         hall.redraw()
         dirty = true
         tapModal = () => projection.show()
-      } else if (what === 'handset') tapModal = () => handset.show()
+      } else if (Number.isInteger(what?.walkLevel))
+        school.visit(what.walkLevel, 'stair', what.stair)
+      else if (what === 'handset') tapModal = () => handset.show()
       else if (Number.isInteger(what?.choice)) handset.submit(what.choice)
       else if (what === 'lesson' || what === 'curtain') lesson()
       else if (what === 'exit' || what?.gate) throughExit(what?.gate)
@@ -1597,6 +1797,15 @@
       if (k === 'KeyV' && air.active && air.tour) {
         e.preventDefault()
         if (!e.repeat) cruise()
+        return
+      }
+      if (hall.active && hall.wing && school.key(k, e.repeat, e.shiftKey)) {
+        e.preventDefault()
+        return
+      }
+      if (k === 'KeyV' && !hall.active && main.dataset.mode === 'walk' && !guide.path && !guide.trip && school?.browse) {
+        e.preventDefault()
+        if (!e.repeat) school.browse()
         return
       }
       if (k === 'KeyV' && hall.active && hall.switchTo) {
@@ -1738,26 +1947,52 @@
       toast('画面已恢复')
     })
     world.setWeather(state.weather, state.daypart, state.season, true)
-    draw()
+    if (site.directory) world.draw(vantage.p, vantage.q, 0.93, 1, false)
+    else draw()
     await pause()
     for (const id of ['board', 'startwalk', 'startair', 'map']) $(id).disabled = false
     $('progress').hidden = true
-    report((mobile.matches ? '滑动环顾' : '鼠标拖动环顾') + '　·　到站下车，步行看校园')
+    if ($('startplaces')) {
+      $('startplaces').disabled = false
+      report(site.directory
+        ? site.directory.sites.size + ' 栋建筑　·　' + site.directory.stairs.length + ' 组楼梯　·　' + new Set(site.directory.spans.map(s => s.index)).size + ' 组连廊'
+        : site.rooms.length + ' 个室内入口　·　打开地图选路线')
+    } else report((mobile.matches ? '滑动环顾' : '鼠标拖动环顾') + '　·　到站下车，步行看校园')
     main.dataset.ready = 'true'
     const params = new URLSearchParams(location.search)
+    const landmark = access?.landmark(params.get('place')) || params.get('place')
     const requested =
-      places.find((p) => p[0] === params.get('place')) ||
+      places.find((p) => p[0] === landmark) ||
       places[clamp(parseInt(params.get('stop')) || 0, 0, places.length - 1)]
     const start = params.has('stop') || params.has('place') ? places.indexOf(requested) : -1
-    if (params.get('mode') === 'walk') {
+    const stair = access && Number(params.get('stair'))
+    if (access?.bookmark) {
+      window.addEventListener('hashchange', () => {
+        if (!lost) access.bookmark(location.hash)
+      })
+    }
+    if (access?.bookmark?.(location.hash)) {
+      // The shared address points to an exact room or outdoor view.
+    } else if (
+      stair &&
+      Number.isInteger(stair) &&
+      document.querySelector('[data-stair="' + stair + '"]')
+    ) {
+      if (!access.visitStair?.(stair, Number(params.get('floor'))))
+        document.querySelector('[data-stair="' + stair + '"]').click()
+    } else if (params.get('mode') === 'walk') {
       const trail = params.get('trail')
       if (!trail || trail === 'sky' || !startTrail(trail, start)) walk(requested)
     } else if (params.get('mode') === 'inside') {
       const places = site.entryOptions || Campus.rooms(site)
       const annex = places.find((r) => Campus.readingHalls?.[r[1]]?.title === params.get('room'))
+      const wing =
+        school && places.find((r) => Campus.school.schools.get(r[6])?.label === params.get('room'))
       const place =
         annex ||
+        access?.room(params.get('room')) ||
         places.find((r) => r[1] === params.get('room')) ||
+        (wing && [wing[0], params.get('room'), ...wing.slice(2)]) ||
         // Bookmarks predating the identification of the old fifth department.
         (site.key === 's' &&
           params.get('room') === '教学楼' &&
@@ -1767,6 +2002,7 @@
         places.find((r) => r[5] === 'classroom') ||
         places[0]
       visit(place, true, place[5] === 'dorm' ? params.get('sample') : !!annex, params.get('view'))
+      if (school && hall.wing) school.followBookmark(params.get('to'))
     } else if (params.get('mode') === 'air') {
       if (params.get('trail') !== 'sky' || !startTrail('sky', start)) {
         const c = requested

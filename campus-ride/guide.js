@@ -59,12 +59,18 @@
       this.closed = new Uint8Array(N)
       this.offsets = [1, this.w + 1, this.w, this.w - 1, -1, -1 - this.w, -this.w, -this.w + 1]
     }
+    clear(x, z) {
+      // A larger cross is not a superset on fine grids. The 38 cm guide
+      // probe can reach the cell beyond a post hit by a 32 cm walking step.
+      const f = this.f
+      return f.allows(x, z, 0.38) && (f.k * 0.38 <= 1 || f.allows(x, z))
+    }
     label(i) {
       let ok = this.allowed[i]
       if (ok) return ok
       const x = this.x(i),
         z = this.z(i)
-      ok = !this.f.allows(x, z, 0.38) ? 1 : this.f.at(x, z) > 82 ? 2 : 3
+      ok = !this.clear(x, z) ? 1 : this.f.at(x, z) > 82 ? 2 : 3
       this.allowed[i] = ok
       return ok
     }
@@ -85,7 +91,7 @@
       for (let i = 1; i <= steps; i++) {
         const a = x + ((u - x) * i) / steps,
           b = z + ((v - z) * i) / steps
-        if (!f.allows(a, b, 0.38)) return false
+        if (!this.clear(a, b)) return false
         const h = f.level(a, b)
         if (Math.abs(h - y) > 0.49) return false
         y = h
@@ -146,9 +152,6 @@
         result.push(points[j])
         i = j
       }
-      for (let j = result.length - 1; j >= 0; j--)
-        result[j].left =
-          j === result.length - 1 ? 0 : gap(result[j], result[j + 1]) + result[j + 1].left
       return result
     }
     async plan(a, b, valid = () => true) {
@@ -203,6 +206,7 @@
   class WalkGuide {
     constructor(field, site, world, turn) {
       this.f = field
+      this.graph = field.router
       this.site = site
       this.world = world
       this.token = 0
@@ -297,9 +301,11 @@
     advance(p, stride, dt) {
       if (!this.moving || !this.path || !stride) return null
       const route = this.path
+      const door = this.landmark?.entrance
+      if (door && gap(p, this.goal) < 0.13) return Math.atan2(door.x - p.x, p.z - door.z)
       let q = route[this.next],
         dist = gap(p, q)
-      while (dist < 0.12 && this.next + 1 < route.length) {
+      while (dist < (this.graph.cornerTolerance ?? 0.12) && this.next + 1 < route.length) {
         q = route[++this.next]
         dist = gap(p, q)
       }
@@ -313,6 +319,7 @@
         this.start(p.clone(), this.goal, this.label, true)
         return null
       }
+      if (door && q.left + dist < 2.45) return Math.atan2(door.x - p.x, p.z - door.z)
       let look = q
       if (dist < 3.7 && this.next + 1 < route.length) {
         const after = route[this.next + 1],
@@ -377,7 +384,10 @@
           ]) {
             const u = x + along * dx - side * dz,
               v = z + along * dz + side * dx
-            segments.push(u, this.f.level(u, v) + 0.18, v)
+            const h = this.f.trailHeight
+              ? this.f.trailHeight(u, v, a.y + (b.y - a.y) * Campus.clamp((s + along) / len, 0, 1))
+              : this.f.level(u, v)
+            segments.push(u, h + 0.18, v)
           }
           for (const k of [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5]) indices.push(index + k)
         }
@@ -435,13 +445,19 @@
         toast('没有找到连续的步道，可在地图中选择“在此步行”。', 4200)
         return
       }
-      this.path = result
+      // Measure routes from both the outdoor graph and multi-level meshes.
+      // Work on the route's own points, never the graph's shared waypoints.
+      this.path = result.map(({ x, y, z }) => ({ x, y, z, left: 0 }))
+      for (let j = this.path.length - 2; j >= 0; j--) {
+        const a = this.path[j], b = this.path[j + 1]
+        a.left = gap(a, b) + b.left
+      }
       this.next = 1
       this.makeTrail()
       this.setMoving(resume)
       this.follow(a, 0)
     }
-    follow(p, yaw) {
+    follow(p, yaw, steer = true) {
       if (this.trip?.waiting) {
         const { stops, index } = this.trip,
           { point } = stops[index]
@@ -453,6 +469,13 @@
       const { $, toast } = TourUI
       const radius = this.viewpoint ? (this.moving ? 0.13 : 0.75) : 2.8
       if (gap(this.goal, p) < radius) {
+        // On the last turn, finish facing the door before announcing arrival.
+        // Looking around or moving by hand always takes precedence.
+        const door = this.landmark?.entrance
+        if (door && this.moving && steer) {
+          const angle = Math.atan2(door.x - p.x, p.z - door.z)
+          if (Math.cos(angle - yaw) < 0.9996) return
+        }
         // Manual walkers keep their view. Only assisted walks finish facing
         // the landmark, and always yield to input.
         const destination = this.moving ? this.landmark : null

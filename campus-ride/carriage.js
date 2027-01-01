@@ -21,6 +21,38 @@
     }
     return out
   }
+  // Smooth an optional campus-facing view separately. Switching to forward
+  // view must never inherit a deliberate pan from a sightseeing sequence.
+  function orientation(path, key) {
+    const { frames, rate } = path
+    let last = 0
+    const angles = frames.map(({ [key]: f }, i) => {
+      let a = Math.atan2(f.x, -f.z)
+      if (i) a = last + Math.atan2(Math.sin(a - last), Math.cos(a - last))
+      return (last = a)
+    })
+    const inc = frames.map(({ [key]: f }) =>
+      Math.atan2(f.y, Math.hypot(f.x, f.z)),
+    )
+    const slope = smooth(inc, rate, 0.21, path.closed)
+    // Limit the turn in both directions before averaging. A single forward
+    // pass lags by a visible angle in a hairpin and keeps turning after the exit.
+    const yaw = smooth(angles, rate, 0.32, path.closed)
+    const limit = (62 * PI) / (180 * rate),
+      reverse = yaw.slice()
+    for (let i = 1; i < yaw.length; i++) {
+      const j = yaw.length - 1 - i
+      yaw[i] = clamp(yaw[i], yaw[i - 1] - limit, yaw[i - 1] + limit)
+      reverse[j] = clamp(reverse[j], reverse[j + 1] - limit, reverse[j + 1] + limit)
+    }
+    const headings = smooth(
+      yaw.map((v, i) => (v + reverse[i]) * 0.5),
+      rate,
+      0.131,
+      path.closed,
+    )
+    return { yaw: headings, slope }
+  }
   class Carriage {
     constructor(path) {
       this.path = path
@@ -30,31 +62,8 @@
       this.assist = false
       this.mode = 1
       this.ratio = 1
-      const { frames, rate } = path
-      let last = 0
-      const angles = frames.map(({ f }, i) => {
-        let a = Math.atan2(f.x, -f.z)
-        if (i) a = last + Math.atan2(Math.sin(a - last), Math.cos(a - last))
-        return (last = a)
-      })
-      const inc = frames.map(({ f }) => Math.atan2(f.y, Math.hypot(f.x, f.z)))
-      this.slope = smooth(inc, rate, 0.21, path.closed)
-      // Limit the turn in both directions before averaging. A single forward
-      // pass lags by a visible angle in a hairpin and keeps turning after the exit.
-      const yaw = smooth(angles, rate, 0.32, path.closed)
-      const limit = (62 * PI) / (180 * rate),
-        reverse = yaw.slice()
-      for (let i = 1; i < yaw.length; i++) {
-        const j = yaw.length - 1 - i
-        yaw[i] = clamp(yaw[i], yaw[i - 1] - limit, yaw[i - 1] + limit)
-        reverse[j] = clamp(reverse[j], reverse[j + 1] - limit, reverse[j + 1] + limit)
-      }
-      this.yaw = smooth(
-        yaw.map((v, i) => (v + reverse[i]) * 0.5),
-        rate,
-        0.131,
-        path.closed,
-      )
+      Object.assign(this, orientation(path, 'f'))
+      this.tour = path.frames[0].sight ? orientation(path, 'sight') : null
       this.euler = new T.Euler(0, 0, 0, 'YXZ')
     }
     distance(t) {
@@ -96,6 +105,7 @@
       const key = (this.fixed ? 'kmh' + this.constant : 'x' + this.multiplier) + '/' + mode
       if (this.timingKey === key) return this.times
       this.timingKey = key
+      const { yaw, slope } = mode === 3 && this.tour ? this.tour : this
       const limit = (65 * PI) / 180
       const base = new Float64Array(n),
         minimum = new Float64Array(n),
@@ -108,8 +118,8 @@
           mode === 0
             ? a.q.angleTo(b.q)
             : Math.hypot(
-                this.yaw[i + 1] - this.yaw[i],
-                (this.slope[i + 1] - this.slope[i]) * (mode === 2 ? 1 : 0.825),
+                yaw[i + 1] - yaw[i],
+                (slope[i + 1] - slope[i]) * (mode === 2 ? 1 : 0.825),
               )
         const step = this.fixed
           ? (Math.max(0, b.dist - a.dist) * 3.6) / this.constant
@@ -176,9 +186,10 @@
       const k = clamp(t * this.path.rate, 0, this.yaw.length - 1)
       const i = Math.min(Math.floor(k), this.yaw.length - 2)
       const at = (a) => mix(a[i], a[i + 1], k - i)
-      const pitch = at(this.slope)
+      const { yaw, slope } = mode === 3 && this.tour ? this.tour : this
+      const pitch = at(slope)
       const lean = mode === 2 ? pitch : pitch * 0.825
-      f.q.setFromEuler(this.euler.set(lean, -at(this.yaw), 0, 'YXZ'))
+      f.q.setFromEuler(this.euler.set(lean, -at(yaw), 0, 'YXZ'))
       f.fov = 0.925
       return f
     }

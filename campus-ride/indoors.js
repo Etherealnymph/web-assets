@@ -203,6 +203,8 @@
       light+=high/(1.+4.8*high)-high;
     }
     if(tag==201.)light=mix(base*.49,vec3(1.,.972,.897),lamps);
+  } else if (gallery>12.5){
+    ${Campus.venueShading || ''}
   } else if (gallery>11.5){
     // Daylight from the eastern glazing on both levels. Floor contact
     // stripes and ceiling wash follow the actual position of the blinds.
@@ -703,6 +705,7 @@
       this.targets.length = 0
       this.curtains = []
       this.screen = this.paper = this.texture = this.desktop = null
+      this.wing = null
       this.rise = this.levels = null
       this.readers = []
       this.slideStop = this.focus = this.lessonView = null
@@ -710,7 +713,7 @@
     prepare() {
       const key = this.site.key
       this.venue = Campus.venues?.[this.place[6]]
-      this.classroomSpec = Campus.classrooms?.[this.place[1]]
+      this.classroomSpec = this.boarding || Campus.classrooms?.[this.place[1]]
       const layout =
         { 255607739: 'yqStudy', 196954487: 'media204' }[this.place[6]] ??
         this.librarySpec?.key ??
@@ -756,7 +759,7 @@
         ))
       if (this.librarySpec) this.librarySpec.build(this, B, F)
       else if (this.venue) this.venue.build(this, B, F)
-      else if (this.kind === 'library' || this.kind === 'dorm') {
+      else if (this.kind === 'library' || (this.kind === 'dorm' && !this.boarding)) {
         Campus.studyInterior(this, B, F)
       } else {
         this.classroom(B, F)
@@ -1370,6 +1373,7 @@
         false,
       )[0]
       if (!hit) return
+      if (this.wing) return this.wing.tap(hit)
       if (hit.object.userData.kind === 'exhibit' && hit.distance < 9)
         return hit.object.userData.exhibit
       if (hit.distance < 12.6 && this.lessonView?.pageAt) {
@@ -1566,6 +1570,8 @@
     }
     get hint() {
       if (this.librarySpec) return this.librarySpec.hint
+      if (this.boarding) return this.boarding.hint
+      if (this.dormTour) return '按 V 参观整栋，X 看上铺，E 就座，L 拉窗帘'
       if (this.kind === 'dorm' && this.lofts.length) {
         const prefix = this.residence?.switchTo
           ? '按 V ' + this.residence.switchTo
@@ -1611,6 +1617,8 @@
       return !!(this.screen && (this.venue || this.lessonView?.projection))
     }
     get switchTo() {
+      if (this.wing && !this.canProject) return '楼层图'
+      if (this.dormTour) return '逛整栋'
       if (this.landing) return this.landing.label
       if (this.option?.through?.between)
         return this.annex ? '回' + this.place[1].slice(0, 2) : '惟学长廊'
@@ -1637,8 +1645,12 @@
           : null
       this.passage = gates?.length === 2 ? gates : null
       this.kind = place[5] || 'classroom'
+      this.dormTour = this.kind === 'dorm' && Campus.boarding?.[place[1]]
+      this.boarding = alternate === 'tour' && this.dormTour
       this.residence =
-        this.kind === 'dorm' ? Campus.dormPlan(this.site.key, place, alternate) : null
+        this.kind === 'dorm' && !this.boarding
+          ? Campus.dormPlan(this.site.key, place, alternate)
+          : null
       this.prepare()
       this.active = true
       this.seated = null
@@ -1678,6 +1690,7 @@
                         : this.levels && !this.venue && !this.classroomSpec
                           ? 1
                           : 0
+      if (this.venue?.shading) this.mat.uniforms.gallery.value = this.venue.shading
       if (this.kind === 'dorm') this.mat.uniforms.gallery.value = this.site.key === 's' ? -1 : -2
       if (this.levels) this.field = this.levels.entry ?? this.levels.upper
       // At the entrance to a standard classroom the right-hand corridor
@@ -1693,6 +1706,7 @@
         mid = vec(base[2], 0, base[3])
       const north = vec(0, 1, 0)
       this.opening = this.frontOpening = null
+      if (this.wing) return this.wing.start()
       const win =
         this.librarySpec?.streetWindow ??
         (this.residence && Campus.dormWindow?.(this.site, place, this.residence))
@@ -1744,6 +1758,7 @@
       }
     }
     sameFloor(pt) {
+      if (this.wing) return this.wing.select(pt)
       if (!this.levels) return true
       if (this.levels.forHeight) return this.field === this.levels.forHeight(pt[3] || 0)
       // In a raked auditorium both tiers are above zero. Only seat the
@@ -1755,6 +1770,11 @@
       let best = Infinity,
         loft
       for (const candidate of this.lofts) {
+        if (
+          this.boarding &&
+          (candidate.level !== this.wing.level || candidate.room !== this.wing.room?.index)
+        )
+          continue
         const distance = (candidate.x - this.pos.x) ** 2 + (candidate.z - this.pos.z) ** 2
         if (distance < best) {
           best = distance
@@ -1776,6 +1796,11 @@
         this.seated = this.pos.clone()
         this.reading = false
         this.onBunk = true
+        if (this.boarding) {
+          this.pos.set(x, deck + 0.875, z)
+          this.seatYaw = chosen.loft.yaw
+          return
+        }
         this.pos.set(x * 0.965, deck + 1.091, z + 0.56)
         this.seatYaw = -Math.sign(x) * 1.014
         return
@@ -1803,6 +1828,7 @@
         return
       }
       this.seated = this.pos.clone()
+      this.wing?.seat(target)
       this.seatYaw = target[2] || 0
       this.pos.set(target[0], (this.reading ? 1.548 : 1.279) + (target[3] || 0), target[1])
     }
@@ -1837,6 +1863,7 @@
     move(dx, dz) {
       const p = this.pos
       if (this.seated) this.seat()
+      if (this.wing) return this.wing.move(dx, dz)
       this.field.walk(p, dx, dz)
       if (this.levels) this.field = this.levels.at(p, this.field)
       p.y = 1.61 + (this.rise?.(p.x, p.z) || 0)
@@ -1849,6 +1876,7 @@
       )
     }
     leave() {
+      this.wing?.cancel()
       this.active = false
       this.seated = null
       this.reading = false
@@ -1858,7 +1886,7 @@
       this.lessonView?.update?.(this.lights)
       if (this.curtains.length) this.mat.uniforms.closed.value = this.closed ? 1 : 0
       else this.mat.uniforms.closed.value = 0
-      if (this.shadowPending) {
+      if (this.shadowPending && !this.wing) {
         const old = this.scene.overrideMaterial
         this.scene.overrideMaterial = this.depth
         gl.setRenderTarget(this.sun)
@@ -1870,10 +1898,16 @@
         this.shadowPending = false
       }
       this.out.copy(this.skyRotation).multiply(q)
+      const outsideWing = this.wing?.onWalkway?.(pos)
 
       // These venues are enclosed. Do not draw the entire district
       // underneath an opaque hall when the audience moves or looks around.
-      if (this.venue || this.librarySpec?.enclosed || this.classroomSpec?.enclosed) {
+      if (
+        (this.venue && !this.wing) ||
+        this.librarySpec?.enclosed ||
+        this.classroomSpec?.enclosed ||
+        this.wing?.facesWall(pos, q, fov, this.world.cam.aspect)
+      ) {
         gl.info.reset()
         gl.clear()
         this.cam.aspect = this.world.cam.aspect
@@ -1893,15 +1927,20 @@
         const outside = vec(pos.x, pos.y, pos.z - 4)
           .applyQuaternion(this.skyRotation)
           .add(centre)
+        // A detached gallery and its stair towers share the outdoor depth buffer.
+        this.world.inside = outsideWing ? null : (this.wing?.plan.shellId ?? this.wing?.plan.id)
         this.world.draw(outside, this.out, fov, time, false, opening)
+        this.world.inside = null
         this.cam.copy(this.world.cam)
       }
       this.cam.near = 0.055
-      this.cam.far = this.librarySpec?.far ?? 73
+      this.cam.far = this.wing ? 128 : (this.librarySpec?.far ?? 73)
       this.cam.position.copy(pos)
       this.cam.quaternion.copy(q)
       this.cam.updateProjectionMatrix()
       this.cam.updateMatrixWorld(true)
+      this.wing?.update()
+      if (outsideWing) return
       this.mat.uniforms.lamps.value = this.lights ? 1 : 0
       gl.clearDepth()
       gl.render(this.scene, this.cam)

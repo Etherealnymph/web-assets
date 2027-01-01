@@ -144,7 +144,8 @@
       fine = volume.includes('方闻'),
       reading = volume.includes('基础'),
       medical = volume.includes('农医'),
-      main = !dorm && !old && !fine && !medical && !reading && !shahe && !yuquan,
+      meihua = key === 'z',
+      main = !dorm && !old && !fine && !medical && !reading && !shahe && !yuquan && !meihua,
       single = !!H.residence?.single,
       shaheBeds = H.residence?.beds,
       six = shaheBeds === 6,
@@ -159,7 +160,7 @@
       twin = cheng || suite || layout === 'twin' || layout === 'iecTwin' || single,
       mode = +layout.slice(-1) || 0,
       random = rng((shahe ? 310 : yuquan ? 426 : 831) + mode),
-      warm = shahe || old || fine || yuquan,
+      warm = shahe || old || fine || yuquan || meihua,
       frame = old ? 0x58382c : shahe ? 0x56483f : yuquan ? 0x635f4d : 0x3a5054,
       plank = old ? 0x875636 : shahe ? 0x996445 : yuquan ? 0xa2704b : 0xcfa478,
       accent = old
@@ -1155,7 +1156,7 @@
       }
       for (const q of [-1, 1]) {
         // A connected row of desks faces the bunks on the opposite wall.
-        if (bunks && q > 0) {
+        if (bunks && q > 0 && capacity !== 8) {
           if (apartment === 'A') dispenser()
           const run = capacity * 2.064
           for (let j = 0; j < capacity; j++)
@@ -1312,12 +1313,12 @@
             box(x, 0.791, z - 1.073, 1.167, 0.582, 0.061, plank, 203)
             box(x, 0.19, z, 0.92, 0.312, 2.051, tint(table, 0.813), 203)
             for (let i of [-1, 1]) {
-              box(x + 0.466, 0.209, z + i * 0.496, 0.05, 0.257, 0.962, plank, 203)
-              box(x + 0.51, 0.25, z + i * 0.496, 0.041, 0.042, 0.197, brass)
+              box(x - q * 0.466, 0.209, z + i * 0.496, 0.05, 0.257, 0.962, plank, 203)
+              box(x - q * 0.51, 0.25, z + i * 0.496, 0.041, 0.042, 0.197, brass)
             }
             for (let k = 0; k < 6; k++)
               box(
-                -1.447 + 0.014 * Math.sin(k * 1.48),
+                q * (1.447 - 0.014 * Math.sin(k * 1.48)),
                 1.246,
                 z - 0.972 + k * 0.063,
                 0.066,
@@ -1326,10 +1327,10 @@
                 tint(lower, 0.88 + 0.154 * Math.cos(k * 2)),
                 211,
               )
-            box(-1.452, 1.205, z - 0.826, 0.094, 0.068, 0.389, 0xe6d7bb, 210)
-            box(-2.563, 1.353, z - 0.087, 0.092, 0.063, 1.016, paper, 201)
+            box(q * 1.452, 1.205, z - 0.826, 0.094, 0.068, 0.389, 0xe6d7bb, 210)
+            box(q * 2.563, 1.353, z - 0.087, 0.092, 0.063, 1.016, paper, 201)
             climbingRail(q, z)
-            rect(-1.262, z + 0.855, 0.264, 0.42)
+            rect(q * 1.262, z + 0.855, 0.264, 0.42)
             continue
           }
           // Integrated desk, small open shelf and an angled ladder.
@@ -1373,7 +1374,9 @@
           rect(q * 1.122, z + 0.014, 0.561, 1.862)
           H.seats.push([q * 1.203, z - 0.178, (q * PI) / 2])
         }
-        if (!suite)
+        // Four bunk pairs share two study desks just inside the entrance.
+        if (capacity === 8) sideDesk(q, 2.795)
+        else if (!suite)
           for (let j = 0; j < 2; j++) {
             const z = (three ? 2.984 : 2.212) + j * 1.009
             solid(q * 2.244, 1.207, z, 0.693, 2.414, 0.993, table, 203)
@@ -1395,7 +1398,7 @@
             if (j === 0)
               box(q * 2.21, 2.55, z, 0.519, 0.27, 0.782, mode ? accent : tint(table, 0.72), 210)
           }
-        if (!cheng && q > 0) {
+        if (!cheng && q > 0 && capacity !== 8) {
           box(q * 2.549, 2.688, three ? 3.02 : 2.166, 0.101, 0.48, 1.086, porcelain)
           for (let i = 0; i < 5; i++)
             box(q * 2.491, 2.541 + i * 0.04, three ? 3.02 : 2.166, 0.043, 0.021, 0.912, stone)
@@ -1644,7 +1647,9 @@
                 ? '电子与信息'
                 : yuquan
                   ? '理工科参考书'
-                  : '人文与社会科学'
+                  : meihua
+                    ? '中学文学与科学'
+                    : '人文与社会科学'
       const right = main
         ? '单人研习区'
         : shahe
@@ -1695,7 +1700,7 @@
       // The service desk and the open stacks have an aisle on both sides.
       for (let z of [6.23, 8.279]) {
         shelf(-4.023, z, 3.622, 4, 1, shahe)
-        if (main || yuquan || reading) shelf(-4.023, z - 0.443, 3.622, 4, -1)
+        if (main || yuquan || reading || meihua) shelf(-4.023, z - 0.443, 3.622, 4, -1)
       }
       chip(-4.037, 2.082, 8.323, 2.476, 0.387, label)
       solid(3.997, 0.499, 8.019, 3.811, 0.979, 0.996, plank, 203)

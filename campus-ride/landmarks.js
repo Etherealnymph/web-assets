@@ -127,6 +127,25 @@
     const hills = new T.Mesh(g, material)
     hills.renderOrder = -97
     hills.frustumCulled = false
+    if (world.site?.zh) {
+      // From the campus windows the ridgeline is distant. Reuse the exact
+      // positions and normals, keeping the original edge samples and full
+      // resolution outdoors. Only the short second index buffer is new.
+      const coarse = []
+      for (let j = 0; j < z.length - 1; j += 2) {
+        const a = j * cols,
+          b = Math.min(j + 2, z.length - 1) * cols
+        for (let i = 0; i < cols - 1; i += 2) {
+          const k = Math.min(cols - 1, i + 2)
+          coarse.push(a + i, b + i, b + k, b + k, a + k, a + i)
+        }
+      }
+      const low = new T.BufferGeometry()
+      low.setAttribute('position', g.attributes.position)
+      low.setAttribute('normal', g.attributes.normal)
+      low.setIndex(coarse)
+      world.hillMesh = { low, full: g }
+    }
     world.hills = hills
     world.scene.add(hills)
   }

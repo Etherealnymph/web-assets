@@ -304,7 +304,9 @@
     // Round clipped shrubs, low planting and a few young trees inside the loop.
     const rand = rng(29378)
     for (let i = 0; i < 30; i++) {
-      const theta = (i / 30) * TAU,
+      // The northern shrub used to sit on the direct line from the stop to the rock.
+      // Keep its visible leaves and collision footprint on the west shoulder together.
+      const theta = ((i === 22 ? 21.2 : i) / 30) * TAU,
         x = 17 + 15.141 * Math.cos(theta),
         z = 30.5 + 5.847 * Math.sin(theta)
       if (i % 3 !== 1 && i % 5 !== 0) continue

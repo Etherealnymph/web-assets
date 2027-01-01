@@ -24,6 +24,8 @@ def check(browser, folder):
     outcome = p.locator("[data-result]")
     click.click()
     assert "离线" in outcome.inner_text()
+    major, minor, _ = map(int, meta["version"].split("."))
+    newer = f"{major}.{max(minor + 1, 10)}.0"
     mode = "older"
     pending = []
 
@@ -38,7 +40,7 @@ def check(browser, folder):
         elif mode == "older":
             obj["version"] = "0.99.99"
         elif mode == "new":
-            obj["version"] = "1.10.0"
+            obj["version"] = newer
         route.fulfill(json=obj, headers={"Access-Control-Allow-Origin": "*"})
 
     ctx.route("**/*", mock)
@@ -48,7 +50,7 @@ def check(browser, folder):
         ("same", "已是最新版本"),
         ("broken", "检查失败"),
         ("timeout", "检查超时"),
-        ("new", "可更新至 1.10.0"),
+        ("new", f"可更新至 {newer}"),
     ]:
         click.click()
         assert p.locator("[data-update]").count() == 1

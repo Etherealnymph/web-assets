@@ -315,6 +315,31 @@
     display: none;
   }
 }
+/* The building picker opens the live map. Keep it reachable in landscape. */
+@media (max-width: 610px) {
+  .intro:has(.has-directory)::after {
+    background-color: rgba(5, 20, 22, 0.16);
+  }
+}
+@media (max-width: 439px) {
+  #startplaces {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 440px) and (max-width: 760px) {
+  .starts.has-directory {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .starts.has-directory > button,
+  .has-directory #startair {
+    grid-column: span 2;
+  }
+  .has-directory #intro-line,
+  .has-directory #startplaces {
+    grid-column: span 3;
+  }
+}
 /* Fit all six choices above the actions on a short phone. The instructions
    remain in the scroll region, even at large text settings. */
 @media (max-height: 510px) and (min-width: 520px), (max-height: 699px) and (max-width: 519px) {

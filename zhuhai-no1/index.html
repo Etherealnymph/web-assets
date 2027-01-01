@@ -6,7 +6,7 @@
     <title>凤凰山下 · 珠海市第一中学校园过山车</title>
     <meta
       name="description"
-      content="在珠海市第一中学梅华西路校本部乘坐过山车，或随时下车，沿着校园道路第一人称漫步。"
+      content="珠海一中梅华西路校本部三维漫游。从 29 栋楼里选一层，沿楼梯和连廊走进教室与报告厅。也能乘坐 14 站环线、跟随四条步行路线或放飞无人机。"
     />
     <link rel="icon" href="../campus-ride/mark.svg" type="image/svg+xml" />
     <link rel="preload" as="image" href="assets/cover.jpg" />
@@ -14,19 +14,20 @@
     <link rel="stylesheet" href="../campus-ride/pilot.css" />
     <link rel="stylesheet" href="../campus-ride/weather.css" />
     <link rel="stylesheet" href="../campus-ride/lines.css" />
+    <link rel="stylesheet" href="floors.css" />
     <script src="site.js"></script>
     <script src="release.js"></script>
     <script>
       window.TourData = {}
     </script>
-  <script data-game-controls src="../campus-ride/game-controls.js"></script>
+    <script data-game-controls src="../campus-ride/game-controls.js"></script>
   </head>
   <body>
     <main id="app" data-mode="intro" aria-label="珠海市第一中学校园游览">
       <canvas
         id="view"
         tabindex="0"
-        aria-label="三维校园。空格启停，G 下车，M 地图，U 无人机，I 教学楼。"
+        aria-label="三维校园。空格启停，G 下车，M 地图，U 无人机，I 进出建筑。"
       ></canvas>
       <section class="intro" id="intro" aria-labelledby="title">
         <img alt="" class="poster" src="assets/cover.jpg" fetchpriority="high" />
@@ -38,11 +39,20 @@
           <p class="campus">
             珠海市第一中学<i></i><span id="duration"></span><i></i><span id="distance"></span>
           </p>
-          <div class="starts">
+          <div class="starts has-directory">
             <button id="board" class="primary" data-icon="ride" disabled>登上过山车</button>
             <button id="startwalk" class="ghost" data-icon="walk" disabled>步行逛校园</button>
             <button class="ghost" id="startair" data-icon="drone" disabled>放飞无人机</button>
-            <a class="film" href="index.html?mode=inside" data-icon="door">走进教学楼</a>
+            <button
+              class="ghost"
+              id="startplaces"
+              data-icon="door"
+              aria-haspopup="dialog"
+              aria-controls="school-map"
+              disabled
+            >
+              选楼参观
+            </button>
           </div>
           <div id="stage" role="status">
             <span id="status">准备出发</span><progress id="progress" max="1" value="0.01"></progress
@@ -98,16 +108,54 @@
       <div class="hud" hidden>
         <div id="beyond">
           <button id="launch" class="glass" data-icon="drone" title="放飞无人机 (U)">无人机</button>
+          <button
+            id="stairs"
+            class="glass"
+            aria-haspopup="dialog"
+            aria-controls="stair-guide"
+            hidden
+          >
+            选起点
+          </button>
+          <button
+            id="hall-floor"
+            class="glass"
+            title="楼层图 (V)"
+            aria-haspopup="dialog"
+            aria-keyshortcuts="V"
+            hidden
+          >
+            楼层图
+          </button>
           <button id="seat" class="glass" title="就座或起身 (E)" hidden>就座</button>
-          <button id="lesson" class="glass" title="切换板书或翻页 (L)" hidden>换板书</button>
-          <button id="lamp" class="glass" title="开关教室灯光 (K)" hidden>关灯</button>
-          <button id="enter" class="glass" data-icon="door" title="进入教学楼 (I)" hidden>
+          <button id="lesson" class="glass" title="到楼梯口 (L)" aria-keyshortcuts="L" hidden>
+            到楼梯口
+          </button>
+          <button id="lamp" class="glass" title="开关室内灯光 (K)" hidden>关灯</button>
+          <button
+            id="enter"
+            class="glass"
+            data-icon="door"
+            title="走到门口或进楼 (I) · 步行出楼 (Shift + I)" aria-keyshortcuts="I"
+            hidden
+          >
             进楼
           </button>
+        </div>
+        <div id="floor-walk" class="glass" hidden>
+          <button id="up-floor" title="步行上楼 (Page Up)" aria-keyshortcuts="PageUp">上楼</button>
+          <button id="down-floor" title="步行下楼 (Page Down)" aria-keyshortcuts="PageDown">
+            下楼
+          </button>
+          <button id="walk-passage" hidden title="沿过道走到另一端 (N)" aria-keyshortcuts="N">走过道</button>
+          <button id="stop-floor" hidden title="停止引路 (Esc)">停止</button>
         </div>
         <div id="flight" hidden>
           <output id="aerial" class="glass"></output>
           <div id="altitude" class="glass">
+            <button id="cruise" title="地标巡航 (V)" aria-keyshortcuts="V" aria-pressed="false">
+              巡航
+            </button>
             <button id="orbit" title="环绕观察，平移或拖动接管 (O)" aria-pressed="false">
               环绕
             </button>
@@ -150,7 +198,12 @@
             下车步行
           </button>
         </div>
-        <div id="pad" role="group" aria-label="步行摇杆" hidden><span></span></div>
+        <div id="pad" role="group" aria-label="方向摇杆" title="拖动摇杆移动" hidden>
+          <span></span>
+          <svg aria-hidden="true" viewBox="0 0 100 100">
+            <path d="m44 14 6-5 6 5M44 86l6 5 6-5M14 44l-5 6 5 6M86 44l5 6-5 6" />
+          </svg>
+        </div>
         <div id="ending" class="glass" hidden>
           <b>已到终点</b><button data-icon="again" id="again">再坐一趟</button
           ><button data-icon="walk" id="explore">下车走走</button>
@@ -176,19 +229,97 @@
     <script src="../campus-ride/grove.js" defer></script>
     <script src="../campus-ride/life.js" defer></script>
     <script src="../campus-ride/mobility.js" defer></script>
-    <script src="../campus-ride/perimeter.js" defer></script>
-    <script src="assets/plan.js" defer></script>
+    <script src="assets/district.js" defer></script>
     <script src="assets/relief.js" defer></script>
     <script src="assets/ride.js" defer></script>
+    <script src="assets/supports.js" defer></script>
     <script src="../campus-ride/town.js" defer></script>
     <script src="../campus-ride/landmarks.js" defer></script>
-    <script src="zhuhai.js" defer></script>
+    <script src="assets/campus.js" defer></script>
+    <script src="assets/finishes.js" defer></script>
+    <script src="assets/walking.js" defer></script>
+    <script src="outline.js" defer></script>
+    <script src="footing.js" defer></script>
+    <script src="network.js" defer></script>
+    <script src="paths.js" defer></script>
+    <script src="ground.js" defer></script>
+    <script src="directory.js" defer></script>
+    <script src="passages.js" defer></script>
+    <script src="bookmarks.js" defer></script>
+    <script src="finishing.js" defer></script>
+    <script src="seating.js" defer></script>
+    <script src="scene.js" defer></script>
+    <script src="campus.js" defer></script>
     <script src="../campus-ride/service.js" defer></script>
     <script src="../campus-ride/carriage.js" defer></script>
+    <script src="../campus-ride/flyover.js" defer></script>
+    <script src="routes.js" defer></script>
     <script src="../campus-ride/flight.js" defer></script>
-    <script src="../campus-ride/indoors.js" defer></script>
+    <script src="visitor.js" defer></script>
+    <script src="entrances.js" defer></script>
     <script src="../campus-ride/guide.js" defer></script>
+    <script src="../campus-ride/trails.js" defer></script>
     <script src="../campus-ride/map.js" defer></script>
+    <script src="section.js" defer></script>
+    <script src="locator.js" defer></script>
+    <dialog id="school-map" aria-labelledby="floor-title">
+      <div class="fl-head">
+        <div>
+          <small>珠海一中　/　楼层导览</small>
+          <h2 id="floor-title">选楼参观</h2>
+        </div>
+        <select id="fl-building" aria-label="建筑名称"></select>
+        <button id="fl-stairs">楼梯与视角</button>
+        <button id="fl-close" aria-label="关闭楼层图">×</button>
+      </div>
+      <nav id="fl-select" aria-label="选择楼层"></nav>
+      <div id="fl-map">
+        <canvas
+          id="fl-canvas"
+          aria-label="楼层三维剖面。点选目的地，拖动平移，滚轮或双指缩放。也可从列表选择房间、过道和连廊。"
+        ></canvas>
+        <div class="fl-tools">
+          <button id="fl-turn" aria-label="旋转九十度">旋转</button>
+          <button id="fl-top">俯视</button>
+          <button id="fl-out" aria-label="缩小">−</button>
+          <button id="fl-zoom" aria-label="放大">＋</button>
+        </div>
+      </div>
+      <div id="fl-rooms" aria-label="选择目的地"></div>
+      <div id="fl-destination">
+        <div aria-live="polite"><b id="fl-name"></b><small id="fl-detail"></small></div>
+        <button id="fl-exit" hidden title="沿楼梯和过道走到楼外 (Shift + I)" aria-keyshortcuts="Shift+I">步行出楼</button>
+        <button id="fl-direct">直接前往</button>
+        <button id="fl-go" class="primary">步行前往</button>
+      </div>
+    </dialog>
+    <dialog id="stair-guide" aria-labelledby="stair-title">
+      <div class="start-head">
+        <div class="start-title">
+          <div>
+            <small>步行起点　/　珠海一中</small>
+            <h2 id="stair-title">选择楼梯口</h2>
+          </div>
+          <button id="stairs-close" aria-label="关闭起点列表">×</button>
+        </div>
+        <div class="start-search">
+          <nav aria-label="起点类型">
+            <button id="list-stairs" aria-controls="stairs-list" aria-pressed="true">楼梯口</button>
+            <button id="list-views" aria-controls="view-list" aria-pressed="false">校园视角</button>
+          </nav>
+          <input
+            id="start-filter"
+            type="search"
+            placeholder="搜索楼名、编号或楼梯"
+            autocomplete="off"
+            aria-label="搜索起点"
+          />
+        </div>
+      </div>
+      <div id="stairs-list"></div>
+      <div id="view-list" hidden></div>
+      <p id="empty-starts" role="status" hidden>没有匹配的起点，试试楼名或地点。</p>
+    </dialog>
     <script src="../campus-ride/journey.js" defer></script>
   </body>
 </html>

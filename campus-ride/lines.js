@@ -131,7 +131,8 @@ window.CampusLine = (() => {
   launch.className = 'ghost'
   launch.id = 'intro-line'
   launch.setAttribute('aria-haspopup', 'dialog')
-  main.querySelector('.starts .film').before(launch)
+  const starts = main.querySelector('.starts')
+  starts.insertBefore(launch, starts.querySelector('.film, #startplaces'))
   const entry = document.createElement('button')
   entry.id = 'setting-line'
   entry.setAttribute('aria-haspopup', 'dialog')

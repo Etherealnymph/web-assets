@@ -440,6 +440,24 @@ void main(){
  vec2 cell=uv*vec2(.91,1.82);
  float grid=max(line(cell.x,.006),line(cell.y,.008));
  col*=(.999+.04*grain+.05*patches+.056*(rnd(floor(cell))-.5)*nearFade)*(1.-.21*grid);
+ }else if(tag==144.){
+   // Granite panel joints, brass-edged red inlays and a warm coarse grain.
+   // Filter the thin double borders in the distance and on a moving camera.
+   vec2 a=coord/3.28;
+   float major=max(line(a.x,.008),line(a.y,.008));
+   float fine=max(line(a.x*4.,.006),line(a.y*4.,.006));
+   float side=max(max(line(a.x-.047,.006),line(a.x+.047,.006)),
+                  max(line(a.y-.047,.006),line(a.y+.047,.006)));
+   vec2 b=abs(fract(a+.5)-.5);
+   float mark=max(b.x,b.y),f=max(.001,fwidth(mark));
+   col*=1.-.246*major-.32*side-.126*fine+.049*grain+.054*(rnd(floor(a*4.))-.5)*nearFade;
+   col=mix(col,vec3(.66,.44,.298),1.-smoothstep(.066,.066+f,mark));
+   col=mix(col,vec3(.556,.182,.135),1.-smoothstep(.046,.046+f,mark));
+ }else if(tag==145.){
+   vec2 brick=coord*vec2(3.6,7.2);
+   brick.x+=.5*mod(floor(brick.y),2.);
+   float gap=max(line(brick.x,.019),line(brick.y,.039));
+   col*=(.949+.135*rnd(floor(brick))+.077*grain)*(1.-.23*gap);
  }else if(tag==129.){
    // Staggered brick for the panels between modelled windows.
    vec2 tile=uv*vec2(3.73,9.18);
@@ -1005,11 +1023,16 @@ void main(){
       this.scene.add(o)
       return o
     }
-    visible(cam, type, limit, track) {
+    visible(cam, type, limit, track, items = this.items) {
       const p = this.cam.position
-      for (const m of this.items) {
+      // Keep terrain and city silhouettes. Small courtyard fixtures and
+      // individual tree branches need a shorter range through a window.
+      const indoors = !!this.inside
+      const reach = indoors ? 58 + 94 * this.radius : limit
+      for (const m of items) {
         const { kind, group, x, z, r, range } = m.userData
         if (
+          (group && group === this.inside) ||
           (group === 'crown' && !this.airborne) ||
           (type === 1 && (kind === 'walker' || kind === 'net')) ||
           (type && kind === 'water') ||
@@ -1021,12 +1044,18 @@ void main(){
         const a = x - p.x,
           b = z - p.z,
           expand = this.airborne && type === 0 ? 1 + Math.min(0.93, p.y / 380) : 1,
-          d = Math.min(limit, range * (type === 2 ? 0.81 : 1) * this.radius * expand) + r
+          fine = indoors && (range < 1200 || group || kind !== 'solid'),
+          details = indoors && range < 500 ? (range < 160 ? 0.69 : 0.42) : 1,
+          d =
+            Math.min(
+              fine ? Math.min(limit, reach) : limit,
+              range * details * (type === 2 ? 0.81 : 1) * this.radius * expand,
+            ) + r
         m.visible = a * a + b * b < d * d
         if (m.visible && kind === 'branches') {
           const detail = m.userData.detail
           const gap = Math.max(0, Math.hypot(a, b) - 81)
-          const radius = type === 1 ? 0.54 : this.radius
+          const radius = type === 1 ? 0.54 : this.radius * (indoors ? 0.624 : 1)
           m.geometry.setDrawRange(0, detail[gap < 155 * radius ? 2 : gap < 415 * radius ? 1 : 0])
         }
       }
@@ -1071,8 +1100,9 @@ void main(){
         seen = new Set()
       for (const ob of this.items) {
         if (ob.userData.kind !== 'solid' || ob.userData.group === 'rail') continue
-        const ink = ob.geometry.attributes.ink.array,
-          p = ob.geometry.attributes.position.array
+        const ink = ob.geometry.attributes.ink?.array ?? ob.userData.fixtures?.ink,
+          p = ob.userData.fixtures?.p ?? ob.geometry.attributes.position.array
+        if (!ink) continue
         for (let i = 3, j = 0; i < ink.length; i += 4, j += 3) {
           const tag = ink[i]
           // Indoor fluorescent panels contribute to the light map, but a
@@ -1174,7 +1204,9 @@ void main(){
       cam.updateProjectionMatrix()
       cam.updateMatrixWorld(true)
       if (opening) this.throughWindow(cam, opening)
-      if (this.wasTrack !== track) {
+      if (this.wasTrack !== track || this.previousInterior !== this.inside) {
+        for (const sheet of this.labels.children) sheet.userData.hideFacade?.(this.inside)
+        this.previousInterior = this.inside
         this.wasTrack = track
         this.refresh()
       }
@@ -1187,8 +1219,9 @@ void main(){
       u.shadePeople.value = null
       u.people.value = false
       const dir = cam.getWorldDirection(vec())
-      const center = pos.clone().addScaledVector(dir, 26)
-      const broad = pos.clone().addScaledVector(dir, 83)
+      // Inside a wing, turning to the board should not rebuild both sun maps.
+      const center = pos.clone().addScaledVector(dir, this.inside ? 0 : 26)
+      const broad = pos.clone().addScaledVector(dir, this.inside ? 0 : 83)
       u.clearView.value = this.airborne ? clamp(0.55 + (pos.y - 26) * 0.0039, 0, 1) : 0
       if (this.airborne) {
         // Point the cascade at the ground visible through the viewfinder, instead
@@ -1227,7 +1260,7 @@ void main(){
           const { x, z, r } = w.userData
           if (
             (pos.x - x) ** 2 + (pos.z - z) ** 2 <
-              (r + Math.min(175, 92 + Math.max(0, pos.y) * 2)) ** 2 &&
+              (r + (this.inside ? 31 : Math.min(175, 92 + Math.max(0, pos.y) * 2))) ** 2 &&
             fr.intersectsObject(w)
           ) {
             water = true
@@ -1238,7 +1271,7 @@ void main(){
       // reflection pass per frame, only when a mirror is in view.
       const glass = this.glassFront
       let weight = 0
-      if (!opening && glass && this.level > 0 && fr.intersectsBox(glass.bounds)) {
+      if (!this.inside && !opening && glass && this.level > 0 && fr.intersectsBox(glass.bounds)) {
         const distance = glass.plane.distanceToPoint(pos)
         if (distance > 0.55) weight = clamp((87 - pos.distanceTo(glass.center)) / 27, 0, 1)
       }
@@ -1280,13 +1313,18 @@ void main(){
         gl.render(scene, m)
         u.lake.value = this.lake.texture
       }
-      if (this.hills) this.hills.visible = true
+      if (this.hills) {
+        if (this.hillMesh)
+          this.hills.geometry = this.inside ? this.hillMesh.low : this.hillMesh.full
+        this.hills.visible = true
+      }
       u.pass.value = 0
       sky.position.copy(pos)
       this.visible(cam, 0, 1800, track)
       gl.setRenderTarget(null)
       gl.clear()
-      gl.render(scene, cam)
+      if (this.composeFrame) this.composeFrame(scene, cam)
+      else gl.render(scene, cam)
       if (this.labels.children.length) gl.render(this.labels, cam)
       if (this.weather.tint.y > 0.001 && this.lanterns) {
         this.halo.material.uniforms.size.value = this.h
@@ -1298,5 +1336,7 @@ void main(){
       }
     }
   }
+  // Imported campuses share the outdoor light, fog and shadow coordinates.
+  World.shading = terrainNoise + lighting
   Campus.World = World
 })()

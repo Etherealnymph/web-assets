@@ -31,7 +31,11 @@ function clearance(path, world, field = null, checkpoints = []) {
     if (best < 3.5 || !field.allows(p.x, p.z)) stuck.push([time, best])
   }
   if (field) {
-    for (let t = 0; t < path.duration; t += 0.5) {
+    // Narrow edges beside a stair or a planter can fall between the
+    // half-second samples on a high-resolution walking grid.
+    const rate = field.headroom && field.grid?.fit ? 10 : 2
+    for (let j = 0; j < path.duration * rate; j++) {
+      const t = j / rate
       const p = path.get(t).p
       disembark(p.x, p.z, t)
     }
@@ -55,20 +59,29 @@ function clearance(path, world, field = null, checkpoints = []) {
     target = vec(),
     box = new T.Box3()
   for (const o of world.items) {
-    const { group, kind } = o.userData
-    if (kind !== 'solid') continue
+    const { group, kind, instances, tier } = o.userData
+    if (kind !== 'solid' && !(instances && !tier && !o.userData.blend)) continue
+    // An instanced tree or chair has one local vertex buffer. Test each
+    // full-resolution instance in its own world-space transform.
+    const matrices = instances ? instances.map(entry=>entry.transform) : [null]
     const { index, attributes } = o.geometry,
       b = attributes.position,
       ink = attributes.ink
-    for (let i = 0; i < index.count; i += 3) {
+    for (const matrix of matrices) {
+     for (let i = 0; i < index.count; i += 3) {
       const ids = index.array
       tri.setFromAttributeAndIndices(b, ids[i], ids[i + 1], ids[i + 2])
+      if (matrix) {
+        tri.a.applyMatrix4(matrix)
+        tri.b.applyMatrix4(matrix)
+        tri.c.applyMatrix4(matrix)
+      }
       box.setFromTriangle
         ? box.setFromTriangle(tri)
         : box.makeEmpty().expandByPoint(tri.a).expandByPoint(tri.b).expandByPoint(tri.c)
       const a = box.min,
         h = box.max,
-        tag = ink.array[ids[i] * 4 + 3]
+        tag = ink ? ink.array[ids[i] * 4 + 3] : attributes.paint.getX(ids[i])
       for (let x = Math.floor(a.x / 6); x <= Math.floor(h.x / 6); x++)
         for (let z = Math.floor(a.z / 6); z <= Math.floor(h.z / 6); z++) {
           const cell = table.get(x * 10000 + z)
@@ -89,10 +102,11 @@ function clearance(path, world, field = null, checkpoints = []) {
             let d = p.distanceTo(target)
             if (d < obj.min) {
               obj.min = d
-              obj.detail = [group || kind, tag, tri.a.toArray().map((v) => +v.toFixed(2))]
+              obj.detail = [group || o.name || kind, tag, tri.a.toArray().map((v) => +v.toFixed(2))]
             }
           }
         }
+    }
     }
   }
   const critical = points

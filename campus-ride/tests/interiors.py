@@ -158,6 +158,28 @@ WALK = """()=>{
 # room and the far end of the main room from the corridor.
 REACH = """()=>{
     const H=trace.hall, F=H.field
+    if(H.wing){
+        const w=H.wing,p=w.plan,failures=[],seen=new Set(),todo=[w.startGate.node]
+        for(let i=0;i<todo.length;i++){
+            const n=todo[i]
+            if(seen.has(n.id))continue
+            seen.add(n.id)
+            for(const {next} of n.links){
+                if(!w.pathFree(n.point,next.point)) failures.push('blocked '+n.id+' to '+next.id)
+                else todo.push(next)
+            }
+        }
+        if(seen.size!==w.waypoints.length)failures.push('disconnected gallery')
+        for(let k=0;k<p.levels;k++){
+            for(const d of w.destinations.filter(t=>t.k===k)){
+                if(!seen.has(d.node.id))failures.push(d.name+' unreachable')
+                const occupied=p.type==='library'?H.readers.some(a=>Math.abs(a[3]-k*p.pitch)<.01)
+                    : H.seats.some(a=>a[4]===d.id&&Math.abs(a[3]-k*p.pitch)<.01)
+                if(d.kind==='room'&&!occupied)failures.push(d.name+' no seat')
+            }
+        }
+        return failures
+    }
     const seen = new Set(), todo=[[0,64]]
     const goals = H.kind==='dorm' ? {bed:[0,-4], laundry:[-4,2],study:[8,3]}
       : H.layout==='shaheSalon' ? {lounge:[12,-9.87],rear:[0,-13.94],west:[-9,2.96],display:[-4,10.77],reading:[8.64,2.61],study:[17.11,1.88]}
@@ -281,6 +303,10 @@ def controls(p, room):
     loc = p.locator
     check = p.evaluate(REACH)
     assert not check, (room[1], check)
+    if kind == "dorm" and p.evaluate("!!trace.hall.boarding"):
+        loc("#lesson").tap()
+        p.wait_for_function("!trace.hall.wing && trace.hall.lofts.length===4")
+        assert not p.evaluate(REACH)
     label = loc("#lamp").text_content()
     loc("#lamp").tap()
     assert loc("#lamp").text_content() != label

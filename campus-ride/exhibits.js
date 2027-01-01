@@ -6,6 +6,7 @@
   const { T, PI, TAU, canvas } = Campus
   const colors = ['#20655d', '#385e7a', '#945a36', '#833f47']
   const trails = {
+    z: [0, 5, 35, 8],
     s: [24, 21, 12, 5],
     p: [24, 4, 34, 11],
     y: [31, 4, 6, 22],
